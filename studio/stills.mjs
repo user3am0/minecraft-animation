@@ -10,7 +10,7 @@ const shots={
   three_quarter:{pos:[6.2,2.0,5.4],look:[3.5,1.5,2.6],fov:40,expr:'happy'},
   close_face:{pos:[3.7,2.2,4.1],look:[3.5,2.05,2.6],fov:35},
   back:{pos:[3.6,2.3,0.9],look:[3.5,1.45,2.6],fov:60},
-  with_villagers:{pos:[-3,2.6,11],look:[-6,1.6,3],fov:55},
+  with_villagers:{pos:[-7.5,2.4,9.5],look:[-11.5,1.6,4.2],fov:50},
   house_tree:{pos:[8,3.5,14],look:[6,3.5,-1],fov:55},
 };
 const p=await b.newPage({viewport:{width:1080,height:1920}});

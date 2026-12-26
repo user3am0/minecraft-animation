@@ -34,25 +34,29 @@ const mat = (tex, extra = {}) => new THREE.MeshStandardMaterial({ map: tex, roug
 // Face expressions drawn on an 8x8 grid (front of head, under the bangs)
 export const EXPRESSIONS = ['neutral', 'happy', 'sad', 'cry', 'shocked', 'closed', 'scared'];
 function faceTexture(expr) {
-  const c = document.createElement('canvas'); c.width = c.height = 8;
+  // 16x16 HD face (the head is 8 px, so each face pixel is half a skin pixel)
+  const c = document.createElement('canvas'); c.width = c.height = 16;
   const g = c.getContext('2d');
-  const px = (x, y, col) => { g.fillStyle = '#' + new THREE.Color(col).getHexString(); g.fillRect(x, y, 1, 1); };
-  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) px(x, y, PAL.skin);
-  const eyes = (fn) => { fn(1); fn(5); };
+  const px = (x, y, col, w = 1, h = 1) => { g.fillStyle = '#' + new THREE.Color(col).getHexString(); g.fillRect(x, y, w, h); };
+  px(0, 0, PAL.skin, 16, 16);
+  px(0, 15, PAL.skinShade, 16, 1);
+  const L = 3, R = 10; // eye x positions (3 px wide each)
+  const eyeOpen = (x) => { px(x, 8, PAL.eye, 3, 4); px(x, 8, PAL.eyeHi, 1, 1); px(x + 2, 11, PAL.eyeHi, 1, 1); };
   if (expr === 'closed' || expr === 'happy') {
-    eyes(x => { px(x, 5, PAL.eye); px(x + 1, 5, PAL.eye); });
+    [L, R].forEach(x => { px(x, 10, PAL.eye, 3, 1); if (expr === 'happy') { px(x, 9, PAL.eye, 1, 1); px(x + 2, 9, PAL.eye, 1, 1); } });
   } else if (expr === 'shocked' || expr === 'scared') {
-    eyes(x => { px(x, 4, PAL.eye); px(x + 1, 4, PAL.eye); px(x, 5, PAL.eye); px(x + 1, 5, PAL.eyeHi); });
+    [L, R].forEach(x => { px(x, 7, PAL.eye, 3, 5); px(x + 1, 8, 0xffffff, 1, 1); });
   } else {
-    eyes(x => { px(x, 4, PAL.eyeHi); px(x + 1, 4, PAL.eye); px(x, 5, PAL.eye); px(x + 1, 5, PAL.eye); });
+    [L, R].forEach(eyeOpen);
   }
-  if (expr === 'sad' || expr === 'cry' || expr === 'scared') { px(1, 3, PAL.hairShade); px(6, 3, PAL.hairShade); }
-  if (expr === 'cry') { px(1, 6, 0x9fd3f5); px(6, 6, 0x9fd3f5); px(1, 7, 0x9fd3f5); px(6, 7, 0x9fd3f5); }
-  else { px(1, 6, PAL.blush); px(6, 6, PAL.blush); }
-  if (expr === 'happy') { px(3, 6, PAL.mouth); px(4, 6, PAL.mouth); }
-  else if (expr === 'shocked' || expr === 'scared') { px(3, 7, PAL.eye); px(4, 7, PAL.eye); }
-  else if (expr === 'sad' || expr === 'cry') { px(3, 7, PAL.mouth); px(4, 7, PAL.mouth); }
-  else { px(4, 7, PAL.mouth); }
+  if (expr === 'sad' || expr === 'cry' || expr === 'scared') { px(L, 6, PAL.hairShade, 3, 1); px(R, 6, PAL.hairShade, 3, 1); px(L + 2, 5, PAL.hairShade, 1, 1); px(R, 5, PAL.hairShade, 1, 1); }
+  if (expr === 'cry') { [L + 1, R + 1].forEach(x => px(x, 12, 0x9fd3f5, 1, 3)); }
+  else { px(2, 12, PAL.blush, 2, 1); px(12, 12, PAL.blush, 2, 1); }
+  const M = 0xb9707e;
+  if (expr === 'happy') { px(7, 13, M, 2, 1); px(6, 12, M, 1, 1); px(9, 12, M, 1, 1); }
+  else if (expr === 'shocked' || expr === 'scared') { px(7, 13, PAL.eye, 2, 2); }
+  else if (expr === 'sad' || expr === 'cry') { px(7, 13, M, 2, 1); px(6, 14, M, 1, 1); px(9, 14, M, 1, 1); }
+  else { px(7, 13, M, 2, 1); }
   return finish(c);
 }
 
@@ -85,7 +89,7 @@ export function createSin() {
   box(2, 0.6, 0.3, emblem, 0, 6.2, 2.1, body);
   // flared stepped skirt (hangs from hips; legs move inside it)
   const skirt = new THREE.Group(); body.add(skirt);
-  [[8.6, 2, 4.6, -1], [9.6, 2, 5.6, -3], [10.6, 2, 6.6, -5], [11.6, 2, 7.6, -7]]
+  [0,1,2,3,4,5,6,7].map(i => [8.4 + i * 0.5, 1.02, 4.4 + i * 0.5, -0.5 - i])
     .forEach(([w, h, d, y]) => box(w, h, d, dress, 0, y, 0, skirt));
   root.userData.skirt = skirt;
 
@@ -124,8 +128,8 @@ export function createSin() {
   // long hair: back curtain and two front strands to the thighs
   box(9.4, 14, 1.6, hair, 0, -3, -4.2, head);
   [-1, 1].forEach(s => {
-    box(2.0, 15, 1.8, hair, s * 2.9, -0.5, 3.3, head);
-    box(1.4, 2.5, 1.6, hairLight, s * 2.9, -9.2, 3.35, head);  // lighter tips
+    box(2.0, 10, 1.8, hair, s * 4.0, 2, 3.3, head);
+    box(1.4, 1.6, 1.6, hairLight, s * 4.0, -3.8, 3.35, head);  // lighter tips
   });
   // little head wings
   [-1, 1].forEach(s => {
