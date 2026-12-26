@@ -5,13 +5,13 @@ const srv=http.createServer((q,res)=>{const f='.'+decodeURIComponent(q.url.split
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 fs.mkdirSync('out',{recursive:true});
 const shots={
-  day_wide:{pos:[16,9,22],look:[0,3,-2],fov:50},
-  front_full:{pos:[3.5,1.9,6.2],look:[3.5,1.55,2.6],fov:40},
-  three_quarter:{pos:[6.2,2.0,5.4],look:[3.5,1.5,2.6],fov:40,expr:'happy'},
-  close_face:{pos:[3.7,2.2,4.1],look:[3.5,2.05,2.6],fov:35},
-  back:{pos:[3.6,2.3,0.9],look:[3.5,1.45,2.6],fov:60},
+  day_wide:{pos:[9,6,17],look:[4,2.5,-1],fov:55},
+  front_full:{pos:[2.5,2.1,5.6],look:[2.5,1.8,2.4],fov:38},
+  three_quarter:{pos:[4.9,2.2,4.9],look:[2.5,1.8,2.4],fov:38,expr:'happy'},
+  close_face:{pos:[2.65,2.4,3.75],look:[2.5,2.25,2.4],fov:35},
+  back:{pos:[2.6,2.3,1.25],look:[2.5,1.8,2.4],fov:65},
   with_villagers:{pos:[-7.5,2.4,9.5],look:[-11.5,1.6,4.2],fov:50},
-  house_tree:{pos:[8,3.5,14],look:[6,3.5,-1],fov:55},
+  house_tree:{pos:[6,3,13],look:[6,3.2,-1],fov:60},
 };
 const p=await b.newPage({viewport:{width:1080,height:1920}});
 p.on('console',m=>{if(m.type()==='error')console.log('console:',m.text());}); p.on('pageerror',e=>console.log('ERR',e.message));

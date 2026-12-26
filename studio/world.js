@@ -26,6 +26,7 @@ function defs() {
     oak_log: side(M('log_oak'), M('log_oak_top')),
     cherry_planks: all(M('cherry_planks')),
     cherry_log: side(M('cherry_log_side'), M('cherry_log_top')),
+    stripped_cherry: side(M('stripped_cherry_log_side'), M('stripped_cherry_log_top')),
     pink_wool: all(M('wool_colored_pink')),
     pink_glass: all(M('glass_pink', { transparent: true, opacity: 0.75, depthWrite: false })),
     cherry_leaves: all(M('cherry_leaves', { alphaTest: 0.4, side: THREE.DoubleSide })),
@@ -104,34 +105,30 @@ export function terrain(w, x0, z0, x1, z1) {
   for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { w.set(x, -1, z, 'dirt'); w.set(x, 0, z, 'grass'); }
 }
 
-// Sin's pink house: cherry planks walls, cherry log frame, pink glass windows, pink wool roof.
-// Front (door) faces +z. (x, z) = front-left corner at ground level y=1.
+// Sin's small pink cottage (baby-sized): cherry planks, pink stripped-cherry corners, pink glass, pink wool roof.
+// Front (door) faces +z. (x, z) = front-left corner, floor at y=0.
 export function pinkHouse(w, x, z) {
-  const W = 7, D = 6, H = 4;
-  w.fill(x, 0, z - D + 1, x + W - 1, 0, z, 'cherry_planks');            // floor
+  const W = 5, D = 5, H = 3;
+  w.fill(x, 0, z - D + 1, x + W - 1, 0, z, 'cherry_planks');
   for (let y = 1; y <= H; y++) for (let i = 0; i < W; i++) for (let j = 0; j < D; j++) {
-    const edgeX = i === 0 || i === W - 1, edgeZ = j === 0 || j === D - 1;
-    if (!edgeX && !edgeZ) continue;
-    w.set(x + i, y, z - j, edgeX && edgeZ ? 'cherry_log' : 'cherry_planks');
+    const ex = i === 0 || i === W - 1, ez = j === 0 || j === D - 1;
+    if (!ex && !ez) continue;
+    w.set(x + i, y, z - j, ex && ez ? 'stripped_cherry' : 'cherry_planks');
   }
-  // door opening (front center)
-  const dx = x + 3; w.set(dx, 1, z); w.set(dx, 2, z);
-  // windows
-  [[x + 1, z], [x + 5, z]].forEach(([wx, wz]) => w.set(wx, 2, wz, 'pink_glass'));
-  [[x, z - 2], [x, z - 3], [x + W - 1, z - 2], [x + W - 1, z - 3]].forEach(([wx, wz]) => { w.set(wx, 2, wz, 'pink_glass'); w.set(wx, 3, wz, 'pink_glass'); });
-  // stepped gable roof of pink wool, ridge along x
-  for (let s = 0; s <= 3; s++) {
+  const dx = x + 2; w.set(dx, 1, z); w.set(dx, 2, z);
+  w.set(x + 1, 2, z, 'pink_glass'); w.set(x + 3, 2, z, 'pink_glass');
+  w.set(x, 2, z - 2, 'pink_glass'); w.set(x + W - 1, 2, z - 2, 'pink_glass');
+  for (let i = 0; i < W; i++) for (let j = 0; j < D; j++) w.set(x + i, H + 1, z - j, 'cherry_planks'); // ceiling
+  for (let s = 0; s <= 2; s++) {                                   // stepped wool roof, ridge along z
     const y = H + 1 + s;
     for (let i = -1 + s; i <= W - s; i++) for (let j = -1; j <= D; j++) {
-      if (s < 3 && i > -1 + s && i < W - s) continue;
-      w.set(x + i, y, z - j + 0, 'pink_wool');
+      if (s < 2 && i > -1 + s && i < W - s) continue;
+      w.set(x + i, y, z - j, 'pink_wool');
     }
   }
-  for (let i = 2; i <= W - 3; i++) for (let j = -1; j <= D; j++) w.set(x + i, H + 4, z - j, 'pink_wool');
-  for (let i = 0; i < W; i++) for (let j = 0; j < D; j++) if (!w.get(x + i, H + 1, z - j)) w.set(x + i, H + 1, z - j, 'cherry_planks'); // ceiling
-  for (let s = 1; s <= 2; s++) for (let i = s; i <= W - 1 - s; i++) { w.set(x + i, H + 1 + s, z, 'cherry_planks'); w.set(x + i, H + 1 + s, z - D + 1, 'cherry_planks'); } // gable ends
+  for (let i = 1; i <= W - 2; i++) { w.set(x + i, H + 2, z, 'cherry_planks'); w.set(x + i, H + 2, z - D + 1, 'cherry_planks'); } // gables
   const door = w.door(dx, 1, z, 'cherry', 0);
-  w.lantern(dx + 2, 1, z + 1);
+  w.lantern(x + W - 1, 1, z + 1);
   return { door, doorPos: new THREE.Vector3(dx + 0.5, 1, z + 1.2) };
 }
 

@@ -1,4 +1,4 @@
-// "Sin" — the channel's angel girl, built as a Minecraft-proportion voxel rig.
+// "Sin" — the channel's girl, built as a Minecraft-proportion voxel rig.
 // Units: 1 = one Minecraft pixel (1/16 block). The returned group is scaled to blocks.
 import * as THREE from 'three';
 
@@ -74,39 +74,43 @@ export function createSin() {
   const skin = mat(noiseTex(PAL.skin, PAL.skinShade, 8, 8, 0.12, 3));
   const hair = mat(noiseTex(PAL.hair, PAL.hairShade, 8, 16, 0.3, 7));
   const hairLight = mat(noiseTex(PAL.hairLight, PAL.hair, 8, 8, 0.3, 9));
-  const dress = mat(noiseTex(PAL.dress, PAL.dressShade, 8, 12, 0.15, 11));
-  const frill = mat(noiseTex(PAL.frill, PAL.frillShade, 8, 2, 0.4, 13));
-  const emblem = mat(noiseTex(PAL.emblem, PAL.emblem, 2, 2, 0, 1));
   const wing = mat(noiseTex(PAL.wing, PAL.wingShade, 8, 8, 0.3, 17));
-  const gold = new THREE.MeshStandardMaterial({ color: PAL.gold, emissive: PAL.gold, emissiveIntensity: 0.6, roughness: 0.35, metalness: 0.6 });
 
-  // ---- body (pivot at hips, y = 12)
+  // ---- cute sporty outfit: white hoodie with pink stripes, lavender joggers, pink sneakers
+  const hoodie = mat(noiseTex(0xfbfafc, 0xe9e4ee, 8, 8, 0.15, 11));
+  const pink = mat(noiseTex(0xf48fb8, 0xe673a3, 4, 4, 0.25, 12));
+  const jogger = mat(noiseTex(0xc9b8e8, 0xb6a3d9, 8, 8, 0.2, 14));
+  const sole = mat(noiseTex(0xffffff, 0xeeeeee, 4, 2, 0.2, 15));
+  // body (pivot at hips)
   const body = new THREE.Group(); body.position.y = 8; rig.add(body);
-  box(8, 9, 4, dress, 0, 4.5, 0, body);
-  // frill collar
-  for (let i = 0; i < 9; i++) box(1.1, 1.4, 4.6, frill, -4 + i, 8.4 + (i % 2) * 0.25, 0, body);
-  box(1, 2, 0.3, emblem, 0, 5.6, 2.1, body);
-  box(2, 0.6, 0.3, emblem, 0, 6.2, 2.1, body);
-  // flared stepped skirt (hangs from hips; legs move inside it)
-  const skirt = new THREE.Group(); body.add(skirt);
-  [0,1,2,3,4,5,6,7].map(i => [8.4 + i * 0.5, 1.02, 4.4 + i * 0.5, -0.5 - i])
-    .forEach(([w, h, d, y]) => box(w, h, d, dress, 0, y, 0, skirt));
-  root.userData.skirt = skirt;
+  box(8, 9, 4, hoodie, 0, 4.5, 0, body);
+  box(8.2, 1.2, 4.2, pink, 0, 0.6, 0, body);                 // pink waistband
+  box(0.5, 7.4, 0.2, pink, 0, 5.1, 2.05, body);              // zipper line
+  box(4.2, 1.6, 0.3, hoodie, 0, 3, 2.15, body);              // front pocket
+  box(4.2, 0.3, 0.32, pink, 0, 3.8, 2.16, body);
+  [-1, 1].forEach(s => box(0.3, 2.2, 0.3, pink, s * 1.2, 7.4, 2.2, body)); // hood strings
+  box(8.4, 2.2, 1.6, hoodie, 0, 7.8, -2.6, body);            // folded hood on the back
 
-  // ---- legs (hidden by skirt, shoes peek out)
+  // legs: joggers + pink sneakers
   const legs = [];
   [-2, 2].forEach(x => {
     const g = new THREE.Group(); g.position.set(x, 8, 0); rig.add(g);
-    box(3.6, 8, 3.6, skin, 0, -4, 0, g);
-    box(3.8, 1.2, 4, mat(noiseTex(0xf1e9e0, 0xd8cfc4, 4, 2, 0.3, 21)), 0, -7.4, 0.2, g);
+    box(3.8, 6.5, 3.8, jogger, 0, -3.25, 0, g);
+    box(0.3, 6.5, 0.3, sole, x > 0 ? 1.95 : -1.95, -3.25, 0, g); // side stripe
+    box(3.9, 1.4, 4.3, pink, 0, -7.0, 0.25, g);                  // sneaker
+    box(4.0, 0.6, 4.4, sole, 0, -7.7, 0.25, g);                  // white sole
+    box(2.0, 0.4, 0.3, sole, 0, -6.5, 2.3, g);                   // laces
     legs.push(g);
   });
 
-  // ---- slim arms (3px), pivot at shoulder
+  // slim arms (3px) in hoodie sleeves with a pink stripe, skin hands
   const arms = [];
   [-1, 1].forEach(s => {
     const g = new THREE.Group(); g.position.set(s * 5.5, 15.5, 0); rig.add(g);
-    box(3, 8, 3, skin, 0, -2.5, 0, g);
+    box(3.2, 6.6, 3.2, hoodie, 0, -1.8, 0, g);
+    box(0.25, 6.6, 0.8, pink, s * 1.6, -1.8, 0, g);
+    box(3.3, 0.8, 3.3, pink, 0, -5.0, 0, g);                       // cuff
+    box(3, 1.6, 3, skin, 0, -6.2, 0, g);                           // hand
     arms.push(g);
   });
 
@@ -139,12 +143,8 @@ export function createSin() {
     box(1, 2, 1, wing, s * 2.4, 2.3, 0, w);
     root.userData['wing' + (s < 0 ? 'L' : 'R')] = w;
   });
-  // halo
-  const halo = new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.32, 8, 48), gold);
-  halo.rotation.x = Math.PI / 2 - 0.25; halo.position.set(0, 12.2, -0.6); head.add(halo);
-  const haloLight = new THREE.PointLight(PAL.gold, 0.6, 3); haloLight.position.copy(halo.position); head.add(haloLight);
 
-  root.userData = { ...root.userData, rig, body, head, headMesh, arms, legs, halo, faceMats };
+  root.userData = { ...root.userData, rig, body, head, headMesh, arms, legs, faceMats };
   root.setExpression = (e) => { headMesh.material[4] = faceMats[e] || faceMats.neutral; };
 
   // Pose is a pure function of time t (seconds) — safe for parallel rendering.
@@ -153,11 +153,8 @@ export function createSin() {
     arms[0].rotation.x = sw * 0.45; arms[1].rotation.x = -sw * 0.45;
     arms[0].rotation.z = -0.06; arms[1].rotation.z = 0.06;
     legs[0].rotation.x = -sw * 0.5; legs[1].rotation.x = sw * 0.5;
-    skirt.rotation.x = Math.sin(t * Math.PI * 2 / 0.75 + 0.6) * 0.05 * walk;
     rig.position.y = Math.abs(Math.cos(t * Math.PI * 2 / 0.75)) * 0.5 * walk;
     head.rotation.z = Math.sin(t * 1.3) * 0.03;
-    halo.position.y = 12.2 + Math.sin(t * 2) * 0.35;
-    halo.rotation.z = t * 0.5;
     const flap = Math.sin(t * 3) * 0.12;
     root.userData.wingL.rotation.z = 0.5 + flap; root.userData.wingR.rotation.z = -0.5 - flap;
   };
