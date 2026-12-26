@@ -12,7 +12,7 @@ def noise_png(name, base, shade, w=8, h=8, amt=0.25, seed=1):
         for x in range(w): im.putpixel((x, y), (*hexrgb(shade if r.random() < amt else base), 255))
     p = f'{TMP}/sin_{name}.png'; im.save(p); return p
 
-PAL = dict(skin=0xf6e6dc, skinShade=0xe9d3c6, hair=0xf5b3cc, hairShade=0xe597b6, hairLight=0xfacfe0,
+PAL = dict(skin=0xeed5c6, skinShade=0xe0c2b2, hair=0xeb9dbc, hairShade=0xd984a8, hairLight=0xf2b6cf,
            eye=0x3b3a48, eyeHi=0x7d7b93, blush=0xf2aeb8, wing=0xf3f3f6, wingShade=0xcfd2dc)
 EXPRESSIONS = ['neutral', 'happy', 'sad', 'cry', 'shocked', 'closed', 'scared']
 
@@ -71,11 +71,11 @@ def build_sin():
     skin = M('skin', PAL['skin'], PAL['skinShade'], 8, 8, 0.12, 3)
     hair = M('hair', PAL['hair'], PAL['hairShade'], 8, 16, 0.3, 7)
     hairL = M('hairL', PAL['hairLight'], PAL['hair'], 8, 8, 0.3, 9)
-    wing = M('wing', PAL['wing'], PAL['wingShade'], 8, 8, 0.3, 17)
-    hoodie = M('hoodie', 0xfbfafc, 0xe9e4ee, 8, 8, 0.15, 11)
+    wing = M('wing', 0xe6e6ee, 0xc8cbd6, 8, 8, 0.3, 17)
+    hoodie = M('hoodie', 0xe4dfe8, 0xd2cbd9, 8, 8, 0.2, 11)
     pink = M('pink', 0xf48fb8, 0xe673a3, 4, 4, 0.25, 12)
     jog = M('jog', 0xc9b8e8, 0xb6a3d9, 8, 8, 0.2, 14)
-    sole = M('sole', 0xffffff, 0xeeeeee, 4, 2, 0.2, 15)
+    sole = M('sole', 0xe8e8e8, 0xd8d8d8, 4, 2, 0.2, 15)
 
     root = empty('Sin'); rig = empty('Sin.rig', root)
     S = {'root': root, 'rig': rig}

@@ -142,7 +142,7 @@ sm.save(f'{TMP}/hero_smile.png')
 
 hero = build_geo_rig('hero', 'humanoid.custom', f'{TMP}/herobrine.png')
 # glowing eyes: emissive quads over the eye pixels (head bone local, blocks)
-eye_m = color_material('hero_eyes', (1, 1, 1), emission=6.0)
+eye_m = color_material('hero_eyes', (1, 1, 1), emission=3.0)
 head = hero.bones['head']
 for sx in (-1, 1):
     e = solid_box('hero_eye', (2 / 16, 0.004, 1 / 16), eye_m, head, (sx * 2 / 16, -4.05 / 16, 3.5 / 16))
@@ -188,7 +188,7 @@ for i in range(14):
 # ------------------------------------------------------------------ lighting & look
 wd = bpy.data.worlds.new('sky'); scene.world = wd; wd.use_nodes = True
 sky = wd.node_tree.nodes.new('ShaderNodeTexSky'); sky.sky_type = 'NISHITA'
-sky.sun_elevation = math.radians(9); sky.sun_rotation = math.radians(250); sky.altitude = 200; sky.air_density = 1.4; sky.dust_density = 2.0
+sky.sun_elevation = math.radians(9); sky.sun_rotation = math.radians(250); sky.sun_disc = False; sky.altitude = 200; sky.air_density = 1.4; sky.dust_density = 2.0
 bg = wd.node_tree.nodes['Background']; bg.inputs['Strength'].default_value = 0.35
 wd.node_tree.links.new(sky.outputs['Color'], bg.inputs['Color'])
 sunL = bpy.data.lights.new('sun', 'SUN'); sunL.energy = 3.4; sunL.color = (1.0, 0.72, 0.45); sunL.angle = math.radians(3)
@@ -225,7 +225,7 @@ r.image_settings.file_format = 'PNG'
 scene.use_nodes = True
 nt = scene.node_tree
 rl = nt.nodes['Render Layers']; comp = nt.nodes['Composite']
-gl = nt.nodes.new('CompositorNodeGlare'); gl.glare_type = 'FOG_GLOW'; gl.quality = 'HIGH'; gl.threshold = 1.2; gl.size = 7
+gl = nt.nodes.new('CompositorNodeGlare'); gl.glare_type = 'FOG_GLOW'; gl.quality = 'HIGH'; gl.threshold = 1.6; gl.size = 6
 lens = nt.nodes.new('CompositorNodeLensdist'); lens.inputs['Dispersion'].default_value = 0.01
 vig = nt.nodes.new('CompositorNodeEllipseMask'); vig.width = 0.95; vig.height = 0.98
 blur = nt.nodes.new('CompositorNodeBlur'); blur.size_x = 120; blur.size_y = 120; blur.use_relative = False
@@ -328,8 +328,9 @@ def face_yaw(h): return h   # camera yaw that looks at the front of a character 
 DA = (DOOR_A[0] + 0.5, DOOR_A[1] - 1.1)     # where Herobrine stands at the door (south of it)
 SEAT = (TREE[0] + 1.8, TREE[1] + 1.6)       # under the oak, facing north (toward the village)
 SIN_HOME = (SIN_DOOR[0] + 0.5, SIN_DOOR[1] + 1.4)
-PILL_FROM = (22.0, -2.5); PILL_AT = (17.0, -3.0)
+PILL_FROM = (3.0, -5.8); PILL_AT = (7.6, -4.4)
 SIN_AT = (SIN_HOME[0] - 0.6, SIN_HOME[1])
+FL = (Vector(PILL_AT) - Vector(SIN_AT)).normalized()   # flee direction (away from Sin)
 SAVE = (lerp(SIN_AT[0], PILL_AT[0], 0.5), lerp(SIN_AT[1], PILL_AT[1], 0.5))   # where Herobrine appears, between them
 def behind_sin_cam():
     d = Vector((PILL_AT[0] - SIN_AT[0], PILL_AT[1] - SIN_AT[1])).normalized(); side = Vector((-d.y, d.x))
@@ -341,8 +342,8 @@ H_NORTH = math.pi                            # heading that faces +Y
 def S_hero_at_door(t, lt):
     H.put(*DA, heading(*DA, DA[0], DA[1] + 5)); breathe(H, t)
     # door swings shut 0.35..0.6
-    doorA.rotation_euler.z = lerp(1.7, 0.0, seg(lt, 0.35, 0.62, easeIn))
-    if lt > 0.62: doorA.rotation_euler.z = 0.04 * math.sin((lt - 0.62) * 40) * math.exp(-(lt - 0.62) * 8)
+    doorA.rotation_euler.z = lerp(1.7, 0.0, seg(lt, 1.2, 1.45, easeIn))
+    if lt > 1.45: doorA.rotation_euler.z = 0.04 * math.sin((lt - 1.45) * 40) * math.exp(-(lt - 1.45) * 8)
     VA.put(DA[0] - 1.0, DOOR_A[1] + 1.3, heading(DA[0] - 1.0, DOOR_A[1] + 1.3, *DA))
     VA.b['head'].rotation_euler.x = 0.05
     H.b['head'].rotation_euler.x = -0.12 + 0.12 * seg(lt, 0.2, 0.6)
@@ -380,20 +381,16 @@ def S_take(t, lt):
     SN.put(SEAT[0], SEAT[1] + 1.45, heading(SEAT[0], SEAT[1] + 1.45, *SEAT)); expr('happy'); sin_idle(t)
     sinB['arm0'].rotation_euler.x = -1.25 * (1 - seg(lt, 0.6, 1.1))
     rose_sin.hide_render = lt >= 0.6
-    state['glow'] = lerp(6.0, 2.0, seg(lt, 0.6, 1.8))
+    state['glow'] = lerp(3.0, 1.2, seg(lt, 0.6, 1.8))
     # close-up on his face from the girl's side
-    orbit((SEAT[0], SEAT[1], 2.1), math.radians(180 + 35), lerp(1.45, 1.25, ease(lt / 2)), 0.02, 36, 1.8)
+    orbit((SEAT[0], SEAT[1] + 0.15, 1.85), math.radians(180 + 35), lerp(2.8, 2.2, ease(lt / 2)), 0.15, 38, 2.4)
 
 def S_wave(t, lt):
     th0 = heading(SEAT[0], SEAT[1] + 1.45, *SEAT)
     SN.put(SEAT[0], SEAT[1] + 1.45, th0); expr('happy'); sin_idle(t)
     sinB['arm1'].rotation_euler.x = -2.6 * seg(lt, 0.1, 0.4) * (1 - seg(lt, 1.2, 1.5)); sinB['arm1'].rotation_euler.y = -0.3 * math.sin(lt * 14) * seg(lt, 0.3, 0.5) * (1 - seg(lt, 1.1, 1.3))
-    if lt > 1.3:
-        th = lerp(th0, th0 + math.pi, seg(lt, 1.3, 1.7)); SN.root.rotation_euler.z = th
-        k = clamp01((lt - 1.6) / 0.4); SN.root.location.y += 0.8 * k
-        if lt > 1.6: sin_walk(lt)
     H.put(*SEAT, H_NORTH, sit(H)); H.b['leftArm'].rotation_euler.x = -1.25; rose_hero.hide_render = False
-    orbit((SEAT[0], SEAT[1] + 1.45 + 0.4 * seg(lt, 1.5, 2.0), 2.15), math.radians(25), lerp(2.0, 3.6, seg(lt, 1.2, 2.0)), 0.0, 36, 2.0)
+    orbit((SEAT[0], SEAT[1] + 1.45, 2.1), math.radians(25), lerp(2.3, 2.0, ease(lt / 2)), 0.0, 36, 2.2)
 
 def S_ambush(t, lt):
     SN.put(SIN_HOME[0] - 0.6, SIN_HOME[1], heading(SIN_HOME[0] - 0.6, SIN_HOME[1], SIN_HOME[0], SIN_HOME[1] - 3)); expr('happy'); sin_idle(t)
@@ -420,8 +417,8 @@ def S_flare(t, lt):
     b = H.b; b['leftLeg'].rotation_euler.x *= (1 - st); b['rightLeg'].rotation_euler.x *= (1 - st)
     b['leftLeg'].rotation_euler.z *= (1 - st); b['rightLeg'].rotation_euler.z *= (1 - st)
     b['rightArm'].rotation_euler.x *= (1 - st); b['leftArm'].rotation_euler.x = -1.1; rose_hero.hide_render = False
-    b['head'].rotation_euler.z = 0.5 * seg(lt, 0.0, 0.3)   # turns toward Sin's house
-    state['glow'] = lerp(2.0, 30.0, seg(lt, 0.8, 1.3)); state['glowlight'] = 60 * seg(lt, 0.8, 1.3)
+    b['head'].rotation_euler.z = -0.5 * seg(lt, 0.0, 0.3)   # turns toward Sin's house
+    state['glow'] = lerp(1.5, 14.0, seg(lt, 0.8, 1.3)); state['glowlight'] = 40 * seg(lt, 0.8, 1.3)
     orbit((SEAT[0], SEAT[1], lerp(1.9, 2.6, st)), math.radians(185), lerp(3.4, 1.5, ease(lt / 1.5)), 0.05, 38, 2.0, shake=0.02 if lt > 0.9 else 0, t=t)
 
 def teleport_fx(lt, at, center):
@@ -440,49 +437,53 @@ def S_save(t, lt):
     P.put(*PILL_AT, heading(*PILL_AT, sx, sy)); P.b['rightarm'].rotation_euler.x = -1.5; P.b['leftarm'].rotation_euler.x = -1.4; P.b['leftarm'].rotation_euler.z = -0.5
     teleport_fx(lt, 0.15, SAVE)
     if lt > 0.25:
-        H.put(*SAVE, heading(*SAVE, *PILL_AT)); state['glow'] = 30.0; state['glowlight'] = 40
+        H.put(*SAVE, heading(*SAVE, *PILL_AT)); state['glow'] = 12.0; state['glowlight'] = 30
         H.b['leftArm'].rotation_euler.x = -0.3; rose_hero.hide_render = False
         # arrow: fired at 0.9, caught at 1.15
         H.b['rightArm'].rotation_euler.x = -1.55 * seg(lt, 0.85, 1.05)
         if 0.9 < lt:
             k = clamp01((lt - 0.9) / 0.25)
-            a0 = Vector((PILL_AT[0] - 0.5, PILL_AT[1], 2.1)); a1 = Vector((SAVE[0] + 0.55, SAVE[1] - 0.15, 2.15))
+            a0 = Vector((PILL_AT[0] + FL.x * -0.5, PILL_AT[1] + FL.y * -0.5, 2.1)); a1 = Vector((SAVE[0] - FL.x * 0.55, SAVE[1] - FL.y * 0.55, 2.15))
             arrow.location = a0.lerp(a1, k); d = (a1 - a0).normalized()
             arrow.rotation_euler = d.to_track_quat('Y', 'Z').to_euler()
     state['glowpos'] = (SAVE[0], SAVE[1] - 0.6, 2.6)
-    camera(behind_sin_cam(), (SAVE[0], SAVE[1], 1.95), 40, 3.5, shake=0.05 if 0.15 < lt < 0.5 else 0, t=t)
+    d = (Vector(SIN_AT) - Vector(PILL_AT)).normalized(); rt = Vector((d.y, -d.x))
+    c = Vector(PILL_AT) - d * 2.3 + rt * 0.75
+    camera((c.x, c.y, 2.45), (SAVE[0], SAVE[1], 2.05), 40, 3.5, shake=0.05 if 0.15 < lt < 0.5 else 0, t=t)
 
 def S_scare_off(t, lt):
     sx, sy = SIN_HOME[0] - 0.6, SIN_HOME[1]
     SN.put(sx, sy, heading(sx, sy, *PILL_AT)); expr('shocked'); sin_idle(t)
-    H.put(*SAVE, heading(*SAVE, *PILL_AT)); state['glow'] = lerp(30, 8, seg(lt, 0.8, 1.8)); state['glowlight'] = lerp(40, 6, seg(lt, 0.8, 1.8)); state['glowpos'] = (SAVE[0], SAVE[1] - 0.6, 2.6)
+    H.put(*SAVE, heading(*SAVE, *PILL_AT)); state['glow'] = lerp(12, 4, seg(lt, 0.8, 1.8)); state['glowlight'] = lerp(30, 4, seg(lt, 0.8, 1.8)); state['glowpos'] = (SAVE[0], SAVE[1] - 0.6, 2.6)
     H.b['leftArm'].rotation_euler.x = -0.3; rose_hero.hide_render = False
     # snaps the arrow, then steps forward: the pillager panics and runs
     H.b['rightArm'].rotation_euler.x = -1.55 + 1.2 * seg(lt, 0.2, 0.45)
-    if lt < 0.35: arrow.location = (SAVE[0] + 0.55, SAVE[1] - 0.15, 2.15)
-    step = seg(lt, 0.5, 0.9); H.root.location.x += 0.6 * step
+    if lt < 0.35: arrow.location = (SAVE[0] - FL.x * 0.55, SAVE[1] - FL.y * 0.55, 2.15)
+    step = seg(lt, 0.5, 0.9); H.root.location.x -= FL.x * 0.6 * step; H.root.location.y -= FL.y * 0.6 * step
     if 0.5 < lt < 0.9: walk(H, lt, 0.4)
     if lt < 0.7:
         P.put(*PILL_AT, heading(*PILL_AT, sx, sy)); P.b['rightarm'].rotation_euler.x = -1.5 * (1 - seg(lt, 0.4, 0.7))
         P.b['head'].rotation_euler.x = -0.2 * seg(lt, 0.4, 0.6)
     else:
-        k = clamp01((lt - 0.7) / 1.3); x = PILL_AT[0] + 6.0 * k
-        P.put(x, PILL_AT[1] + 0.8 * k, heading(PILL_AT[0], PILL_AT[1], PILL_AT[0] + 5, PILL_AT[1] + 0.6)); walk(P, lt, 0.9, 0.45, ('leftLeg', 'rightLeg', 'leftarm', 'rightarm'))
+        k = clamp01((lt - 0.7) / 1.3)
+        P.put(PILL_AT[0] + FL.x * 6.0 * k, PILL_AT[1] + FL.y * 6.0 * k, heading(PILL_AT[0], PILL_AT[1], PILL_AT[0] + FL.x, PILL_AT[1] + FL.y)); walk(P, lt, 0.9, 0.45, ('leftLeg', 'rightLeg', 'leftarm', 'rightarm'))
     for i, (c, v) in enumerate(smokes):
         if 1.85 < lt:
-            tau = lt - 1.85; c.location = Vector((PILL_AT[0] + 5.6, PILL_AT[1] + 0.8, 1.4)) + v * tau; s = max(0, 1 - tau * 1.5); c.scale = (s, s, s)
-    px_now = P.root.location.x if P.root.location.z > -5 else PILL_AT[0] + 6
-    tx = lerp(SAVE[0] + 1.2, min(px_now, PILL_AT[0] + 5.6) - 0.6, seg(lt, 0.6, 1.6))
-    orbit((tx, SAVE[1] + 0.2, 1.8), math.radians(170), lerp(6.5, 8.0, seg(lt, 0.7, 2.0)), 0.9, 40, 5.6)
+            tau = lt - 1.85; c.location = Vector((PILL_AT[0] + FL.x * 5.6, PILL_AT[1] + FL.y * 5.6, 1.4)) + v * tau; s = max(0, 1 - tau * 1.5); c.scale = (s, s, s)
+    pn = Vector((P.root.location.x, P.root.location.y)) if P.root.location.z > -5 else Vector(PILL_AT) + FL * 5.6
+    tgt = Vector(SAVE).lerp(pn, 0.35 + 0.45 * seg(lt, 0.6, 1.6))
+    side = Vector((-FL.y, FL.x)); side = side if side.y > 0 else -side
+    c = tgt + side * lerp(6.0, 7.5, seg(lt, 0.7, 2.0)) - FL * 1.5
+    camera((c.x, c.y, 2.7), (tgt.x, tgt.y, 1.8), 40, 5.6)
 
 def S_village_sees(t, lt):
     sx, sy = SIN_HOME[0] - 0.6, SIN_HOME[1]
-    H.put(*SAVE, heading(*SAVE, sx, sy)); state['glow'] = 4.0; rose_hero.hide_render = False; H.b['leftArm'].rotation_euler.x = -0.3
+    H.put(*SAVE, heading(*SAVE, sx, sy)); state['glow'] = 2.5; rose_hero.hide_render = False; H.b['leftArm'].rotation_euler.x = -0.3
     # villagers come out and stare
     VB.put(lerp(DOOR_B[0] + 0.5, 7.5, seg(lt, 0, 1.4)), lerp(DOOR_B[1] - 0.8, 0.5, seg(lt, 0, 1.4)), heading(7.5, 0.5, *SAVE)); villager_walk(VB, lt) if lt < 1.4 else None
     VC.put(lerp(9.5, 10.5, seg(lt, 0.2, 1.4)), 1.2, heading(10.5, 1.2, *SAVE)); villager_walk(VC, lt) if lt < 1.4 else None
     # Sin runs and hugs his leg
-    k = seg(lt, 0.9, 1.6); hx, hy = lerp(sx, SAVE[0] - 0.55, k), lerp(sy, SAVE[1] + 0.05, k)
+    k = seg(lt, 0.9, 1.6); hx, hy = lerp(sx, SAVE[0] - FL.x * 0.55, k), lerp(sy, SAVE[1] - FL.y * 0.55, k)
     SN.put(hx, hy, heading(hx, hy, *SAVE)); sin_idle(t); expr('happy' if lt > 1.5 else 'shocked')
     if 0.9 < lt < 1.6: sin_walk(lt, 1.2)
     if lt > 1.5:
@@ -499,19 +500,19 @@ def S_invite(t, lt):
     VA.put(DA[0], lerp(DA[1] + 2.0, DA[1] + 0.2, seg(lt, 0.5, 1.2)), heading(DA[0], DA[1] + 2, DA[0] + 3, DA[1] - 2))
     if 0.5 < lt < 1.2: villager_walk(VA, lt)
     VA.b['head'].rotation_euler.x = 0.25 * max(0, math.sin((lt - 1.2) * 9)) * seg(lt, 1.2, 1.3) * (1 - seg(lt, 1.9, 2.0))
-    H.put(DA[0] + 2.2, DA[1] - 1.6, heading(DA[0] + 2.2, DA[1] - 1.6, DA[0], DA[1])); state['glow'] = 2.0; rose_hero.hide_render = False; H.b['leftArm'].rotation_euler.x = -0.4
+    H.put(DA[0] + 2.2, DA[1] - 1.6, heading(DA[0] + 2.2, DA[1] - 1.6, DA[0], DA[1])); state['glow'] = 1.5; rose_hero.hide_render = False; H.b['leftArm'].rotation_euler.x = -0.4
     smile.hide_render = lt < 1.1
     SN.put(DA[0] + 2.9, DA[1] - 2.1, heading(DA[0] + 2.9, DA[1] - 2.1, DA[0], DA[1])); expr('happy'); sin_idle(t)
     if lt < 1.0: orbit((DA[0], DA[1] + 0.6, 2.3), math.radians(-35), 3.6, 0.2, 38, 2.8)
     else:
         hp = (DA[0] + 2.2, DA[1] - 1.6, 2.55)
-        orbit(hp, heading(DA[0] + 2.2, DA[1] - 1.6, DA[0], DA[1]), lerp(1.4, 1.2, ease((lt - 1) / 1)), 0.0, 36, 1.8)
+        orbit(hp, heading(DA[0] + 2.2, DA[1] - 1.6, DA[0], DA[1]), lerp(2.1, 1.8, ease((lt - 1) / 1)), -0.05, 36, 2.2)
 
 def S_end(t, lt):
     k = seg(lt, 0.0, 2.2)
     H.put(lerp(DA[0] + 2.2, DA[0] + 0.5, k), lerp(DA[1] - 1.6, DA[1] - 0.6, k), heading(DA[0] + 2.2, DA[1] - 1.6, DA[0], DA[1]))
     if lt < 2.2: walk(H, lt, 0.45)
-    state['glow'] = 2.0; smile.hide_render = False; rose_hero.hide_render = False
+    state['glow'] = 1.5; smile.hide_render = False; rose_hero.hide_render = False
     SN.put(lerp(DA[0] + 2.9, DA[0] + 1.4, k), lerp(DA[1] - 2.1, DA[1] - 1.2, k), heading(DA[0] + 2.9, DA[1] - 2.1, DA[0], DA[1])); expr('happy'); sin_idle(t)
     if lt < 2.2: sin_walk(lt)
     VA.put(DA[0] - 0.9, DA[1] - 0.4, heading(DA[0] - 0.9, DA[1] - 0.4, DA[0] + 1, DA[1] - 2)); doorA.rotation_euler.z = 1.7
@@ -532,7 +533,7 @@ def reset():
     for c, *_ in parts + smokes: c.location = (0, 0, -20); c.scale = (1, 1, 1); c.rotation_euler = (0, 0, 0)
     for o in VIS: o.hide_render = True
     expr('neutral')
-    state.clear(); state['glow'] = 6.0; state['glowlight'] = 0; state['glowpos'] = None
+    state.clear(); state['glow'] = 3.0; state['glowlight'] = 0; state['glowpos'] = None
 
 # ------------------------------------------------------------------ bake the timeline into keyframes
 import collections
