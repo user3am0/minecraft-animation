@@ -41,7 +41,10 @@ function cubeMesh(cube, material, W, H) {
 }
 
 export function loadGeo(json, texture, { identifier, skip = [] } = {}) {
-  const list = json['minecraft:geometry'];
+  // Supports both the 1.12+ format ("minecraft:geometry": [...]) and the legacy 1.8 format ("geometry.name": {...}).
+  let list = json['minecraft:geometry'];
+  if (!list) list = Object.entries(json).filter(([k]) => k.startsWith('geometry.')).map(([k, v]) => ({
+    description: { identifier: k.split(':')[0], texture_width: v.texturewidth, texture_height: v.textureheight }, bones: v.bones }));
   const g = identifier ? list.find(x => x.description.identifier === identifier) : list[0];
   const W = g.description.texture_width || 64, H = g.description.texture_height || 64;
   const material = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9, alphaTest: 0.5, side: THREE.FrontSide });
