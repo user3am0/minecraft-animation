@@ -134,7 +134,7 @@ export function pinkHouse(w, x, z) {
 
 // Sakura (cherry) tree: leaning trunk with a wide pink canopy and falling petals on the ground.
 export function sakura(w, x, z) {
-  const trunk = [[0, 1, 0], [0, 2, 0], [0, 3, 0], [1, 4, 0], [1, 5, 0], [2, 6, 0], [-1, 5, 0], [-2, 6, 1]];
+  const trunk = [[0, 1, 0], [0, 2, 0], [0, 3, 0], [0, 4, 0], [1, 5, 0], [2, 6, 0], [-1, 5, 0], [-1, 6, 1]];
   trunk.forEach(([a, b, c]) => w.set(x + a, b, z + c, 'cherry_log'));
   const blob = (cx, cy, cz, r, ry) => {
     for (let a = -r; a <= r; a++) for (let b = -ry; b <= ry; b++) for (let c = -r; c <= r; c++) {
@@ -143,7 +143,7 @@ export function sakura(w, x, z) {
       if (d <= 1 - (n === 0 ? 0.25 : 0)) if (!w.get(cx + a, cy + b, cz + c)) w.set(cx + a, cy + b, cz + c, 'cherry_leaves');
     }
   };
-  blob(x + 2, 7, z, 3, 2); blob(x - 2, 7, z + 1, 3, 2); blob(x, 8, z, 3, 1);
+  blob(x + 2, 7, z, 3, 2); blob(x - 1, 7, z + 1, 3, 2); blob(x, 8, z, 3, 1);
   for (let a = -5; a <= 5; a++) for (let c = -4; c <= 4; c++) if (((a * 31 + c * 17) & 3) === 0) w.petals(x + a, 1, z + c);
 }
 

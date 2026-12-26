@@ -11,7 +11,7 @@ const shots={
   close_face:{pos:[2.65,2.4,3.75],look:[2.5,2.25,2.4],fov:35},
   back:{pos:[2.6,2.3,1.25],look:[2.5,1.8,2.4],fov:65},
   with_villagers:{pos:[-7.5,2.4,9.5],look:[-11.5,1.6,4.2],fov:50},
-  house_tree:{pos:[6,3,13],look:[6,3.2,-1],fov:60},
+  house_tree:{pos:[7,3.2,15],look:[7,4,-1],fov:62},
 };
 const p=await b.newPage({viewport:{width:1080,height:1920}});
 p.on('console',m=>{if(m.type()==='error')console.log('console:',m.text());}); p.on('pageerror',e=>console.log('ERR',e.message));

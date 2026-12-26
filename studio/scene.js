@@ -28,7 +28,7 @@ export async function buildScene(renderer, { night = false } = {}) {
   const w = new World(scene);
   terrain(w, -34, -30, 30, 26);
   const home = pinkHouse(w, 0, 0);
-  sakura(w, 10, -2);
+  sakura(w, 11, -1);
   const vh1 = villagerHouse(w, -14, 1);
   const vh2 = villagerHouse(w, -22, -9);
   const vh3 = villagerHouse(w, -9, -12);
