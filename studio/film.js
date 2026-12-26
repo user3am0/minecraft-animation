@@ -101,7 +101,7 @@ export async function createFilm(renderer) {
       S.villagerHomes[0].door.rotation.y = -1.7 * (1 - seg(lt, 0.3, 0.55, easeIn));
       put(villagers[0], -11.5, 0.6, 0); villagers[0].visible = lt < 0.5;
       hero.setGlow(1 + 0.2 * Math.sin(lt * 6));
-      orbit(-11.5, 2.4, 3.2, Math.PI + 0.8, lerp(3.2, 2.8, lt / 1.5), 0, 42, lt > 0.5 && lt < 0.75 ? 0.04 : 0, t);
+      orbit(-11.5, 2.6, 3.6, Math.PI + 1.0, lerp(2.7, 2.4, lt / 1.5), -0.1, 40, lt > 0.5 && lt < 0.75 ? 0.04 : 0, t);
     }],
     // 2 — alone in the street, villagers turn away
     [1.5, 3.5, (lt, t) => {
@@ -154,7 +154,7 @@ export async function createFilm(renderer) {
         const run = seg(l2, 0, 0.7, x => x); put(ravager, lerp(-27, -19.1, run), 14, Math.PI / 2); vindicatorRun(ravager, l2, l2 < 0.7 ? 0.8 : 0, l2 < 0.5 ? 0 : (l2 < 0.8 ? 1 : 1 - 1.4 * seg(l2, 0.8, 0.95)));
         g.rotation.x = -1.45 * seg(l2, 0.8, 1.3, easeIn);
         put(golems[1], -16, 11.5, -Math.PI / 2 + 0.3); golemWalk(golems[1], l2, 0.3);
-        orbit(-20, 1.6, 14, 0.35, 10, 1.5, 44, l2 > 0.8 && l2 < 1.1 ? 0.1 : 0.02, t);
+        orbit(-18.3, 1.4, 14, 0.05, 12, 1.2, 44, l2 > 0.8 && l2 < 1.1 ? 0.1 : 0.02, t);
       }
     }],
     // 8 — a crossbow aims at her
@@ -291,7 +291,7 @@ export async function createFilm(renderer) {
     // 19 — his first smile; crane up over the village
     [40, 44, (lt, t) => {
       const th = head(H2[0], H2[1], -0.3, 5.1); put(hero, H2[0], H2[1], th); hero.setGlow(0.3); hero.setSmile(lt > 0.5);
-      heroLight.intensity = 1.2 * (1 - seg(lt, 1.8, 3)); heroLight.position.set(H2[0] + Math.sin(th) * 1.2, 2.9, H2[1] + Math.cos(th) * 1.2); arrowBack.visible = true; hero.userData.bones.leftArm.rotation.x = 0.9; flowerToHeroHand();
+      heroLight.intensity = 2.2 * (1 - seg(lt, 1.8, 3)); heroLight.position.set(H2[0] + Math.sin(th) * 1.2, 2.9, H2[1] + Math.cos(th) * 1.2); arrowBack.visible = true; hero.userData.bones.leftArm.rotation.x = 0.9; flowerToHeroHand();
       sin.visible = true; sin.position.set(-0.3, 1, 5.1); sin.rotation.y = head(-0.3, 5.1, H2[0], H2[1]); sinPose(lt); sin.setExpression('happy');
       [[1, [-3.8, 7.3]], [2, [-4.7, 8.4]], [0, [-5.0, 5.6]]].forEach(([i, p]) => put(villagers[i], p[0], p[1], head(p[0], p[1], H2[0], H2[1])));
       const f = [Math.sin(th), Math.cos(th)]; const face = V(H2[0], 2.72, H2[1]);

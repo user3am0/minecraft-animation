@@ -41,7 +41,7 @@ export async function loadCast() {
   });
   const heroSmileTex = await layered(['./mc/entity/steve.png'], g => {
     g.fillStyle = '#ffffff'; g.fillRect(9, 12, 2, 1); g.fillRect(13, 12, 2, 1);
-    g.fillStyle = '#6a4030'; g.fillRect(10, 14, 4, 1); g.fillStyle = '#77422f'; g.fillRect(9, 13, 1, 1); g.fillRect(14, 13, 1, 1);
+    g.fillStyle = '#b07a5c'; g.fillRect(9, 13, 6, 2); g.fillStyle = '#2a140c'; g.fillRect(10, 14, 4, 1); g.fillRect(9, 13, 1, 1); g.fillRect(14, 13, 1, 1);
   });
   const villTex = await layered(['./mc/entity/villager2/villager.png', './mc/entity/villager2/biomes/biome_plains.png']);
   const pillTex = await layered(['./mc/entity/pillager.png']);
