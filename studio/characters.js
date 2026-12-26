@@ -32,8 +32,8 @@ export function prepare(model) {
 }
 
 export async function loadCast() {
-  const [human, pill, vill, golem, rav] = await Promise.all(
-    ['humanoid.custom', 'pillager', 'villager_v2', 'iron_golem', 'ravager'].map(n => json(`./mc/models/${n}.geo.json`)));
+  const [human, pill, vill, golem, rav, vind] = await Promise.all(
+    ['humanoid.custom', 'pillager', 'villager_v2', 'iron_golem', 'ravager', 'vindicator'].map(n => json(`./mc/models/${n}.geo.json`)));
 
   // Herobrine: classic Steve skin with pure white eyes
   const heroTex = await layered(['./mc/entity/steve.png'], g => {
@@ -47,6 +47,8 @@ export async function loadCast() {
   const pillTex = await layered(['./mc/entity/pillager.png']);
   const golemTex = await layered(['./mc/entity/iron_golem/iron_golem.png']);
   const ravTex = await layered(['./mc/entity/illager/ravager.png']);
+  const vindTex = await layered(['./mc/entity/vindicator.png']);
+  const axeTex = await layered(['./mc/items/iron_axe.png']);
 
   const makeHerobrine = () => {
     const m = prepare(loadGeo(human, heroTex));
@@ -79,8 +81,14 @@ export async function loadCast() {
   };
   const makeGolem = () => prepare(loadGeo(golem, golemTex));
   const makeRavager = () => prepare(loadGeo(rav, ravTex));
+  const makeVindicator = () => {
+    const m = prepare(loadGeo(vind, vindTex, { skip: ['arms'] }));
+    const axe = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.MeshStandardMaterial({ map: axeTex, alphaTest: 0.4, side: THREE.DoubleSide }));
+    axe.position.set(0, -9, -5); axe.rotation.set(0, Math.PI / 2, -Math.PI / 4); axe.castShadow = true;
+    m.userData.bones.rightArm.add(axe); m.userData.axe = axe; return m;
+  };
 
-  return { makeHerobrine, makeVillager, makePillager, makeGolem, makeRavager };
+  return { makeHerobrine, makeVillager, makePillager, makeGolem, makeRavager, makeVindicator };
 }
 
 // ---------- poses (bones use model space: +rot.x swings a limb forward) ----------
@@ -123,4 +131,10 @@ export function pillagerAim(m, k = 1) {
   const b = m.userData.bones;
   b.rightarm.rotation.x = 1.45 * k; b.leftarm.rotation.x = 1.4 * k; b.leftarm.rotation.y = 0.5 * k; b.rightarm.rotation.y = -0.1 * k;
   b.head.rotation.x = 0.05 * k;
+}
+
+export function vindicatorRun(m, t, amp = 0.8, axeUp = 0) {
+  const b = m.userData.bones; const s = Math.sin(t * Math.PI * 2 / 0.5) * amp;
+  b.leg0.rotation.x = s; b.leg1.rotation.x = -s; b.leftArm.rotation.x = -s * 0.8;
+  b.rightArm.rotation.x = axeUp ? 2.7 * axeUp : s * 0.8;
 }

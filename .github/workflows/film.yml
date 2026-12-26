@@ -81,7 +81,7 @@ jobs:
           ls frames | wc -l
           if [ "$MODE" = "keys" ]; then T=6x5; else T=10x3; fi
           [ "$MODE" = "frames" ] || ffmpeg -y -framerate 5 -pattern_type glob -i 'frames/*.png' -vf "scale=180:-1,tile=$T" -vsync 0 sheet_%02d.png
-          if [ "$MODE" = "frames" ]; then cp frames/*.png . ; for f in f_*.png; do mv $f sheet_$f; done; touch preview.mp4; else ffmpeg -y -framerate 5 -pattern_type glob -i 'frames/*.png' -c:v libx264 -pix_fmt yuv420p preview.mp4; fi
+          if [ "$MODE" = "frames" ]; then cp frames/*.png . ; for f in f_*.png; do mv $f sheet_$f; done; ffmpeg -y -f lavfi -i color=black:s=64x64:d=1 preview.mp4; else ffmpeg -y -framerate 5 -pattern_type glob -i 'frames/*.png' -c:v libx264 -pix_fmt yuv420p preview.mp4; fi
       - name: Build film
         if: env.MODE == 'full'
         run: |

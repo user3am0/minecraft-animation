@@ -2,7 +2,7 @@
 // Every frame is a pure function of time t, so 20 machines can render any frame range.
 import * as THREE from 'three';
 import { buildScene } from './scene.js';
-import { loadCast, prepare, lerp, clamp01, ease, easeOut, easeIn, seg, humanWalk, sitPose, kneelPose, villagerWalk, golemWalk, ravagerRun, pillagerAim } from './characters.js';
+import { loadCast, prepare, lerp, clamp01, ease, easeOut, easeIn, seg, humanWalk, sitPose, kneelPose, villagerWalk, golemWalk, ravagerRun, pillagerAim, vindicatorRun } from './characters.js';
 
 export const FPS = 30;
 export const DURATION = 48;
@@ -20,7 +20,7 @@ const H2 = [-2.0, 6.05];
 const RAV_START = [-16, 12];
 const D = (() => { const dx = LAND[0] - RAV_START[0], dz = LAND[1] - RAV_START[1]; const l = Math.hypot(dx, dz); return [dx / l, dz / l]; })();
 const RAV_HEAD = Math.atan2(D[0], D[1]);
-const CONTACT = [H2[0] - D[0] * 1.75, H2[1] - D[1] * 1.75];
+const CONTACT = [H2[0] - D[0] * 0.95, H2[1] - D[1] * 0.95];
 const FLOWER_DROP = [-1.0, 5.5];
 
 // Sound cues live in cues.json (mixed by audio.py in the stitch job).
@@ -34,7 +34,7 @@ export async function createFilm(renderer) {
   const villagers = [...S.villagers, cast.makeVillager()]; villagers.slice(3).forEach(v => scene.add(v));
   const golems = [cast.makeGolem(), cast.makeGolem()]; golems.forEach(g => scene.add(g));
   const pillagers = Array.from({ length: 6 }, () => cast.makePillager()); pillagers.forEach(p => scene.add(p));
-  const ravager = cast.makeRavager(); scene.add(ravager);
+  const ravager = cast.makeVindicator(); scene.add(ravager); // the charging brute is a Vindicator with an axe
   const actors = [hero, ...villagers, ...golems, ...pillagers, ravager];
   [hero, ...villagers, ...golems, ...pillagers, ravager].forEach(a => { a.rotation.order = 'YXZ'; if (!a.reset) a.reset = () => {}; });
 
@@ -136,7 +136,7 @@ export async function createFilm(renderer) {
     // 6 — the raid horn: torches in the distance
     [10, 12, (lt, t) => {
       for (let i = 0; i < 6; i++) { const p = pillagers[i]; const x = -44 + (i % 3) * 2.2 + lt * 1.3, z = 25 - Math.floor(i / 3) * 2.4 - lt * 0.6; put(p, x, z, head(0, 0, 1.3, -0.6)); humanWalk(p, lt + i * 0.2, 1, 0.5, ['leftLeg', 'rightLeg', 'leftarm', 'rightarm']); }
-      put(ravager, -40.5 + lt * 1.3, 21.5 - lt * 0.6, head(0, 0, 1.3, -0.6)); ravagerRun(ravager, lt, 0.3);
+      put(ravager, -40.5 + lt * 1.3, 21.5 - lt * 0.6, head(0, 0, 1.3, -0.6)); vindicatorRun(ravager, lt, 0.5);
       torches.forEach((l, i) => { l.intensity = 3; l.position.set(pillagers[i * 2].position.x, 2.6, pillagers[i * 2].position.z); });
       orbit(-38, 1.5, 22, 2.36, 17, 4.5, 40);
     }],
@@ -151,7 +151,7 @@ export async function createFilm(renderer) {
         orbit(-19.1, 2.0, 14, 0, 9, 0.4, 42, lt > 0.6 && lt < 0.85 ? 0.08 : 0, t);
       } else {
         const l2 = lt - 1.5; put(g, -18, 14, -Math.PI / 2);
-        const run = seg(l2, 0, 0.8, x => x); put(ravager, lerp(-28, -20.25, run), 14, Math.PI / 2); ravagerRun(ravager, l2, l2 < 0.8 ? 0.55 : 0.1);
+        const run = seg(l2, 0, 0.7, x => x); put(ravager, lerp(-27, -19.1, run), 14, Math.PI / 2); vindicatorRun(ravager, l2, l2 < 0.7 ? 0.8 : 0, l2 < 0.5 ? 0 : (l2 < 0.8 ? 1 : 1 - 1.4 * seg(l2, 0.8, 0.95)));
         g.rotation.x = -1.45 * seg(l2, 0.8, 1.3, easeIn);
         put(golems[1], -16, 11.5, -Math.PI / 2 + 0.3); golemWalk(golems[1], l2, 0.3);
         orbit(-20, 1.6, 14, 0.35, 10, 1.5, 44, l2 > 0.8 && l2 < 1.1 ? 0.1 : 0.02, t);
@@ -225,7 +225,7 @@ export async function createFilm(renderer) {
     [24, 26.5, (lt, t) => {
       put(hero, LAND[0], LAND[1], head(LAND[0], LAND[1], RAV_START[0], RAV_START[1])); hero.setGlow(2); flowerToHeroHand(); hero.userData.bones.leftArm.rotation.x = 0.3;
       const k = seg(lt, 0, 2.5, x => x); const stopDist = 4; const total = Math.hypot(CONTACT[0] - RAV_START[0], CONTACT[1] - RAV_START[1]) - stopDist;
-      put(ravager, RAV_START[0] + D[0] * total * k, RAV_START[1] + D[1] * total * k, RAV_HEAD); ravagerRun(ravager, lt, 0.6);
+      put(ravager, RAV_START[0] + D[0] * total * k, RAV_START[1] + D[1] * total * k, RAV_HEAD); vindicatorRun(ravager, lt, 0.85, seg(lt, 1.6, 2.2));
       sin.visible = true; sin.position.set(SIN_HOME[0], 1, SIN_HOME[1]); sin.rotation.y = head(SIN_HOME[0], SIN_HOME[1], ravager.position.x, ravager.position.z); sinPose(lt); sin.setExpression('scared');
       { const rx = ravager.position.x - SIN_HOME[0], rz = ravager.position.z - SIN_HOME[1], rl = Math.hypot(rx, rz); const r = [rx / rl, rz / rl]; camera(V(SIN_HOME[0] - r[0] * 1.6 - r[1] * 0.9, 2.6, SIN_HOME[1] - r[1] * 1.6 + r[0] * 0.9), V(ravager.position.x, 1.6, ravager.position.z), 42, 0.03 + 0.04 * k, t); }
     }],
@@ -234,7 +234,7 @@ export async function createFilm(renderer) {
       const th = head(H2[0], H2[1], CONTACT[0], CONTACT[1]); const step = seg(lt, 0, 0.25);
       put(hero, lerp(LAND[0], H2[0], step), lerp(LAND[1], H2[1], step), th); hero.setGlow(2); flowerToHeroHand();
       const b = hero.userData.bones; b.rightArm.rotation.x = 1.55 * seg(lt, 0.05, 0.25); b.leftArm.rotation.x = -0.3;
-      const k = seg(lt, 0, 0.3, x => x); const startD = 4; put(ravager, CONTACT[0] - D[0] * startD * (1 - k), CONTACT[1] - D[1] * startD * (1 - k), RAV_HEAD); ravagerRun(ravager, lt, lt < 0.3 ? 0.6 : 0.05);
+      const k = seg(lt, 0, 0.3, x => x); const startD = 3; put(ravager, CONTACT[0] - D[0] * startD * (1 - k), CONTACT[1] - D[1] * startD * (1 - k), RAV_HEAD); vindicatorRun(ravager, lt, lt < 0.3 ? 0.85 : 0, lt < 0.3 ? 1 : 0.55); ravager.userData.bones.body.rotation.x = lt > 0.3 ? -0.08 : 0;
       if (lt > 0.3) { const push = Math.sin(Math.PI * clamp01((lt - 0.3) / 0.3)) * 0.12; hero.position.x += D[0] * push; hero.position.z += D[1] * push; }
       if (lt > 1.2) { arrowBack.visible = true; const fl = Math.sin(Math.PI * clamp01((lt - 1.2) / 0.4)); b.body.rotation.x = -0.18 * fl; b.head.rotation.x = -0.3 * fl; }
       const perp = [D[1], -D[0]];
@@ -249,8 +249,8 @@ export async function createFilm(renderer) {
       if (lt < 1.7) { flowerToHeroHand(); b.leftArm.rotation.x = Math.max(b.leftArm.rotation.x, 0.3); }
       else { const k = seg(lt, 1.7, 2.0, easeIn); attach(flower, scene, lerp(H2[0] + 0.5, FLOWER_DROP[0], k), lerp(2.0, 1.25, k), lerp(H2[1] - 0.3, FLOWER_DROP[1], k), 0.5, 0.6); }
       const k = seg(lt, 0.15, 1.0, x => x); const dist = 7 * easeOut(k);
-      ravager.visible = true; ravager.position.set(CONTACT[0] - D[0] * dist, 1 + Math.sin(Math.PI * k) * 2.6, CONTACT[1] - D[1] * dist); ravager.rotation.y = RAV_HEAD; ravager.rotation.z = Math.PI * 0.5 * easeOut(k) + Math.PI * 2 * k * (k < 1 ? 1 : 0);
-      if (k >= 1) ravager.rotation.z = Math.PI / 2;
+      ravager.visible = true; ravager.position.set(CONTACT[0] - D[0] * dist, 1 + Math.sin(Math.PI * k) * 2.6, CONTACT[1] - D[1] * dist); ravager.rotation.y = RAV_HEAD; ravager.rotation.x = -(Math.PI * 2 + Math.PI / 2) * easeOut(k);
+      if (k >= 1) { ravager.rotation.x = -Math.PI / 2; ravager.position.y = 1.2; }
       [[4, [-6, -0.5]], [5, [-9, 4]]].forEach(([i, p]) => { const x = p[0] - 3.2 * seg(lt, 0.6, 2.5, x => x); put(pillagers[i], x, p[1], -Math.PI / 2); if (lt > 0.6) humanWalk(pillagers[i], lt, 1.6, 0.8, ['leftLeg', 'rightLeg', 'leftarm', 'rightarm']); });
       camera(V(H2[0] + D[0] * 6, 10, H2[1] + D[1] * 6), V(CONTACT[0] - D[0] * 3.5, 1, CONTACT[1] - D[1] * 3.5), 46, lt > 0.95 && lt < 1.2 ? 0.08 : 0, t);
     }],
