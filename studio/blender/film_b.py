@@ -191,7 +191,7 @@ sky = wd.node_tree.nodes.new('ShaderNodeTexSky'); sky.sky_type = 'NISHITA'
 sky.sun_elevation = math.radians(9); sky.sun_rotation = math.radians(250); sky.altitude = 200; sky.air_density = 1.4; sky.dust_density = 2.0
 bg = wd.node_tree.nodes['Background']; bg.inputs['Strength'].default_value = 0.35
 wd.node_tree.links.new(sky.outputs['Color'], bg.inputs['Color'])
-sunL = bpy.data.lights.new('sun', 'SUN'); sunL.energy = 4.0; sunL.color = (1.0, 0.72, 0.45); sunL.angle = math.radians(3)
+sunL = bpy.data.lights.new('sun', 'SUN'); sunL.energy = 3.4; sunL.color = (1.0, 0.72, 0.45); sunL.angle = math.radians(3)
 sun = bpy.data.objects.new('sun', sunL); scene.collection.objects.link(sun)
 sun.rotation_euler = Euler((math.radians(81), 0, math.radians(250 - 90)), 'XYZ')
 fillL = bpy.data.lights.new('fill', 'SUN'); fillL.energy = 0.8; fillL.color = (0.55, 0.65, 1.0)
@@ -205,10 +205,10 @@ cam.rotation_mode = 'QUATERNION'
 
 r = scene.render
 r.engine = 'CYCLES'; scene.cycles.device = 'CPU'
-r.resolution_x, r.resolution_y = (540, 960) if A.mode == 'keys' else (720, 1280)
+r.resolution_x, r.resolution_y = (720, 1280) if A.mode == 'full' else (540, 960)
 r.resolution_percentage = 100
-scene.cycles.samples = 24 if A.mode == 'keys' else 48
-scene.cycles.use_adaptive_sampling = True; scene.cycles.adaptive_threshold = 0.03
+scene.cycles.samples = 24 if A.mode == 'keys' else 32
+scene.cycles.use_adaptive_sampling = True; scene.cycles.adaptive_threshold = 0.04
 scene.cycles.use_denoising = True
 scene.cycles.max_bounces = 4; scene.cycles.diffuse_bounces = 2; scene.cycles.glossy_bounces = 1; scene.cycles.transparent_max_bounces = 8
 scene.cycles.caustics_reflective = False; scene.cycles.caustics_refractive = False
@@ -219,7 +219,7 @@ r.use_persistent_data = True
 scene.view_settings.view_transform = 'AgX'
 try: scene.view_settings.look = 'AgX - Medium High Contrast'
 except Exception: pass
-scene.view_settings.exposure = 0.3
+scene.view_settings.exposure = 0.0
 r.image_settings.file_format = 'PNG'
 # bloom on emissive things (Herobrine's eyes, teleport)
 scene.use_nodes = True
@@ -334,8 +334,8 @@ SAVE = (lerp(SIN_AT[0], PILL_AT[0], 0.5), lerp(SIN_AT[1], PILL_AT[1], 0.5))   # 
 def behind_sin_cam():
     d = Vector((PILL_AT[0] - SIN_AT[0], PILL_AT[1] - SIN_AT[1])).normalized(); side = Vector((-d.y, d.x))
     if side.y < 0: side = -side
-    c = Vector(SIN_AT) - d * 2.1 + side * 0.7
-    return (c.x, c.y, 1.6)
+    c = Vector(SIN_AT) - d * 3.0 + side * 1.5
+    return (c.x, c.y, 2.45)
 H_NORTH = math.pi                            # heading that faces +Y
 
 def S_hero_at_door(t, lt):
@@ -370,8 +370,8 @@ def S_rose(t, lt):
     if lt < 1.5: sin_walk(lt, 1 - seg(lt, 1.2, 1.5))
     sinB['arm0'].rotation_euler.x = -1.25 * seg(lt, 1.7, 2.2)
     rose_sin.hide_render = False
-    mid = (SEAT[0], (SEAT[1] + sy) / 2, 1.5)
-    orbit(mid, math.radians(-90), 5.6, 0.45, 38, 4.0)
+    mid = (SEAT[0], SEAT[1] + 0.75, 1.65)
+    orbit(mid, math.radians(-90), 7.2, 0.35, 40, 4.0)
 
 def S_take(t, lt):
     H.put(*SEAT, H_NORTH, sit(H)); H.b['head'].rotation_euler.x = -0.22
@@ -393,7 +393,7 @@ def S_wave(t, lt):
         k = clamp01((lt - 1.6) / 0.4); SN.root.location.y += 0.8 * k
         if lt > 1.6: sin_walk(lt)
     H.put(*SEAT, H_NORTH, sit(H)); H.b['leftArm'].rotation_euler.x = -1.25; rose_hero.hide_render = False
-    orbit((SEAT[0], SEAT[1] + 1.45, 2.15), math.radians(25), 2.0, 0.0, 36, 2.0)
+    orbit((SEAT[0], SEAT[1] + 1.45 + 0.4 * seg(lt, 1.5, 2.0), 2.15), math.radians(25), lerp(2.0, 3.6, seg(lt, 1.2, 2.0)), 0.0, 36, 2.0)
 
 def S_ambush(t, lt):
     SN.put(SIN_HOME[0] - 0.6, SIN_HOME[1], heading(SIN_HOME[0] - 0.6, SIN_HOME[1], SIN_HOME[0], SIN_HOME[1] - 3)); expr('happy'); sin_idle(t)
@@ -471,7 +471,8 @@ def S_scare_off(t, lt):
     for i, (c, v) in enumerate(smokes):
         if 1.85 < lt:
             tau = lt - 1.85; c.location = Vector((PILL_AT[0] + 5.6, PILL_AT[1] + 0.8, 1.4)) + v * tau; s = max(0, 1 - tau * 1.5); c.scale = (s, s, s)
-    orbit((SAVE[0] + 1.2, SAVE[1], 1.8), math.radians(160), 6.0, 0.8, 40, 5.0)
+    tx = lerp(SAVE[0] + 1.2, PILL_AT[0] + 3.0, seg(lt, 0.7, 2.0))
+    orbit((tx, SAVE[1] + 0.2, 1.8), math.radians(170), lerp(6.5, 8.5, seg(lt, 0.7, 2.0)), 0.9, 40, 5.6)
 
 def S_village_sees(t, lt):
     sx, sy = SIN_HOME[0] - 0.6, SIN_HOME[1]
@@ -489,7 +490,7 @@ def S_village_sees(t, lt):
     if lt < 1.0:
         orbit((9.0, 0.85, 2.3), heading(7.5, 0.5, *SAVE), 4.2, 0.1, 38, 2.8)
     else:
-        orbit((SAVE[0] - 0.3, SAVE[1], 1.9), math.radians(-30), 3.4, 0.4, 38, 2.4)
+        orbit((SAVE[0] - 0.3, SAVE[1], 1.9), math.radians(150), 3.4, 0.4, 38, 2.4)
 
 def S_invite(t, lt):
     # the villager who slammed the door now opens it and waves him in

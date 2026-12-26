@@ -40,7 +40,7 @@ jobs:
       - name: Install Blender 4.2 LTS (headless)
         run: |
           sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 >/dev/null
-          curl -sL https://download.blender.org/release/Blender4.2/$BLENDER.tar.xz | tar xJ -C /tmp
+          curl -sL --retry 6 --retry-delay 5 -o /tmp/b.tar.xz https://download.blender.org/release/Blender4.2/$BLENDER.tar.xz && tar xJf /tmp/b.tar.xz -C /tmp
           /tmp/$BLENDER/4.2/python/bin/python3.11 -m ensurepip >/dev/null 2>&1 || true
           /tmp/$BLENDER/4.2/python/bin/python3.11 -m pip install -q pillow
       - name: Build scene in code and render my frames
