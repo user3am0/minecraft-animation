@@ -56,7 +56,7 @@ export async function createFilm(renderer) {
   // effects
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.8, 1.0, 64), new THREE.MeshBasicMaterial({ color: 0xdff6ff, transparent: true, opacity: 0, side: THREE.DoubleSide, toneMapped: false, depthWrite: false, blending: THREE.AdditiveBlending }));
   ring.rotation.x = -Math.PI / 2; scene.add(ring);
-  const DEB = 36; const debris = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.22, 0.22), new THREE.MeshStandardMaterial({ color: 0x6a8f3c }), DEB);
+  const DEB = 36; const debris = new THREE.InstancedMesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), new THREE.MeshStandardMaterial({ color: 0x6b4a2e }), DEB);
   debris.castShadow = true; scene.add(debris);
   let sd = 11; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
   const debV = Array.from({ length: DEB }, () => { const a = rnd() * Math.PI * 2, s = 2 + rnd() * 4; return [Math.cos(a) * s, 4 + rnd() * 5, Math.sin(a) * s, rnd() * 10]; });
@@ -74,6 +74,7 @@ export async function createFilm(renderer) {
     cam.up.set(Math.sin(roll), Math.cos(roll), 0); cam.lookAt(look);
   }
   const attach = (obj, parent, x, y, z, s = 1, ry = 0) => { parent.add(obj); obj.position.set(x, y, z); obj.scale.setScalar(s); obj.rotation.set(0, ry, 0); obj.visible = true; };
+  const orbit = (tx, ty, tz, yaw, dist, h, fov, shake = 0, t = 0) => camera(V(tx + Math.sin(yaw) * dist, ty + h, tz + Math.cos(yaw) * dist), V(tx, ty, tz), fov, shake, t);
   const flowerToHeroHand = () => attach(flower, hero.userData.bones.leftArm, 0, -10.5, -2.5, 8, Math.PI / 2);
   const flowerToSinHand = () => attach(flower, sin.userData.arms[0], 0, -7.5, 2.0, 8, Math.PI / 2);
   const flowerOnGround = () => { attach(flower, scene, FLOWER_DROP[0], 1.25, FLOWER_DROP[1], 0.5, 0.6); };
@@ -100,7 +101,7 @@ export async function createFilm(renderer) {
       S.villagerHomes[0].door.rotation.y = -1.7 * (1 - seg(lt, 0.3, 0.55, easeIn));
       put(villagers[0], -11.5, 0.6, 0); villagers[0].visible = lt < 0.5;
       hero.setGlow(1 + 0.2 * Math.sin(lt * 6));
-      camera(V(lerp(-9.5, -9.8, lt / 1.5), 2.3, 3.5), V(-11.5, 2.5, 2.9), 42, lt > 0.5 && lt < 0.75 ? 0.04 : 0, t);
+      orbit(-11.5, 2.6, 3.6, Math.PI + 1.0, lerp(2.7, 2.4, lt / 1.5), -0.1, 40, lt > 0.5 && lt < 0.75 ? 0.04 : 0, t);
     }],
     // 2 — alone in the street, villagers turn away
     [1.5, 3.5, (lt, t) => {
@@ -109,12 +110,12 @@ export async function createFilm(renderer) {
       if (lt > 0.4) { const bob = humanWalk(hero, lt, 0.7, 0.35); hero.position.y += bob; }
       hero.userData.bones.head.rotation.x = 0.35 * seg(lt, 0.2, 0.8);
       put(villagers[1], lerp(-16, -18.5, seg(lt, 0.3, 2)), 4.6, lerp(Math.PI / 2, -Math.PI / 2, seg(lt, 0, 0.35))); villagerWalk(villagers[1], lt);
-      camera(V(-5.8, lerp(7.8, 7.4, lt / 2), 12.5), V(-11, 1.4, 3.8), 46);
+      orbit(hero.position.x, 1.8, hero.position.z, 0.35, 9, 4, 44);
     }],
     // 3 — sitting alone under a tree at the edge of the village
     [3.5, 5.5, (lt, t) => {
       put(hero, NORTH[0], NORTH[1], 0, sitPose(hero)); hero.userData.bones.head.rotation.x = 0.4;
-      camera(V(-1.5, lerp(6.6, 6.0, lt / 2), lerp(-16.3, -17.0, lt / 2)), V(-4, 1.2, -22), 44);
+      orbit(-4, 1.4, -22, 0.25, lerp(6.0, 5.3, lt / 2), 4.0, 42);
     }],
     // 4 — she brings him a flower
     [5.5, 8, (lt, t) => {
@@ -123,21 +124,21 @@ export async function createFilm(renderer) {
       sinPose(lt, lt < 1.4 ? 1 : 0); sin.setExpression(lt > 1.6 ? 'happy' : 'neutral');
       sin.userData.arms[0].rotation.x = -1.3 * seg(lt, 1.6, 2.1);
       flowerToSinHand();
-      camera(V(-0.9, 2.0, lerp(-19.4, -19.9, lt / 2.5)), V(-4, 1.6, -21.0), 44);
+      orbit(-4, 1.6, -21.2, Math.PI / 2, 4.4, 0.45, 42);
     }],
     // 5 — his eyes soften
     [8, 10, (lt, t) => {
       put(hero, NORTH[0], NORTH[1], 0, sitPose(hero)); hero.userData.bones.head.rotation.x = -0.12;
       hero.userData.bones.leftArm.rotation.x = 1.05; flowerToHeroHand();
       hero.setGlow(lerp(1, 0.35, seg(lt, 0.3, 1.6)));
-      camera(V(-4.05, 2.12, lerp(-20.75, -20.95, lt / 2)), V(-4, 2.1, -22.5), 40);
+      orbit(-4, 2.13, -22, 0, lerp(1.7, 1.45, lt / 2), 0.05, 38);
     }],
     // 6 — the raid horn: torches in the distance
     [10, 12, (lt, t) => {
       for (let i = 0; i < 6; i++) { const p = pillagers[i]; const x = -44 + (i % 3) * 2.2 + lt * 1.3, z = 25 - Math.floor(i / 3) * 2.4 - lt * 0.6; put(p, x, z, head(0, 0, 1.3, -0.6)); humanWalk(p, lt + i * 0.2, 1, 0.5, ['leftLeg', 'rightLeg', 'leftarm', 'rightarm']); }
       put(ravager, -40.5 + lt * 1.3, 21.5 - lt * 0.6, head(0, 0, 1.3, -0.6)); ravagerRun(ravager, lt, 0.3);
       torches.forEach((l, i) => { l.intensity = 3; l.position.set(pillagers[i * 2].position.x, 2.6, pillagers[i * 2].position.z); });
-      camera(V(9, 13, -6.5), V(-32, 0.5, 21), 40, 0, t);
+      orbit(-38, 1.5, 22, 2.36, 17, 4.5, 40);
     }],
     // 7 — golems fight; the ravager knocks one down
     [12, 15, (lt, t) => {
@@ -147,13 +148,13 @@ export async function createFilm(renderer) {
         g.userData.bones.arm0.rotation.x = g.userData.bones.arm1.rotation.x = 2.5 * up - 2.2 * down;
         const p = pillagers[1]; put(p, -20.2, 14, Math.PI / 2);
         if (lt > 0.6) fly(p, [-20.2, 14], [-1, 0], lt - 0.6, 4, 0.7, 1.5, Math.PI / 2);
-        camera(V(-16.2, 1.6, 17.2), V(-19, 2.1, 14), 46, lt > 0.6 && lt < 0.85 ? 0.08 : 0, t);
+        orbit(-19.1, 2.0, 14, 0, 9, 0.4, 42, lt > 0.6 && lt < 0.85 ? 0.08 : 0, t);
       } else {
         const l2 = lt - 1.5; put(g, -18, 14, -Math.PI / 2);
         const run = seg(l2, 0, 0.8, x => x); put(ravager, lerp(-28, -20.25, run), 14, Math.PI / 2); ravagerRun(ravager, l2, l2 < 0.8 ? 0.55 : 0.1);
         g.rotation.x = -1.45 * seg(l2, 0.8, 1.3, easeIn);
         put(golems[1], -16, 11.5, -Math.PI / 2 + 0.3); golemWalk(golems[1], l2, 0.3);
-        camera(V(-21.5, 2.6, 19.5), V(-20, 1.6, 14), 48, l2 > 0.8 && l2 < 1.1 ? 0.1 : 0.02, t);
+        orbit(-20, 1.6, 14, 0.35, 10, 1.5, 44, l2 > 0.8 && l2 < 1.1 ? 0.1 : 0.02, t);
       }
     }],
     // 8 — a crossbow aims at her
@@ -161,7 +162,7 @@ export async function createFilm(renderer) {
       const th = head(P1[0], P1[1], SIN_HOME[0], SIN_HOME[1]); put(pillagers[0], P1[0], P1[1], th); pillagerAim(pillagers[0], seg(lt, 0.1, 0.8));
       sin.visible = true; sin.position.set(SIN_HOME[0], 1, SIN_HOME[1]); sin.rotation.y = head(SIN_HOME[0], SIN_HOME[1], P1[0], P1[1]); sinPose(lt); sin.setExpression('scared');
       const f = [Math.sin(th), Math.cos(th)], r = [-Math.cos(th), Math.sin(th)];
-      camera(V(P1[0] - f[0] * 1.5 + r[0] * 0.6, 2.35, P1[1] - f[1] * 1.5 + r[1] * 0.6), V(SIN_HOME[0], 2.0, SIN_HOME[1]), 38, 0.01, t);
+      camera(V(P1[0] - f[0] * 2.4 + r[0] * 1.0, 2.75, P1[1] - f[1] * 2.4 + r[1] * 1.0), V(SIN_HOME[0], 1.9, SIN_HOME[1]), 40, 0.01, t);
     }],
     // 9 — her fear
     [17, 18.5, (lt, t) => {
@@ -169,15 +170,15 @@ export async function createFilm(renderer) {
       const back = 0.25 * seg(lt, 0.4, 1.0);
       sin.visible = true; sin.position.set(SIN_HOME[0] - f[0] * back, 1, SIN_HOME[1] - f[1] * back); sin.rotation.y = th; sinPose(lt);
       sin.setExpression(lt < 0.7 ? 'scared' : 'cry');
-      camera(V(SIN_HOME[0] + f[0] * 1.15, 2.3, SIN_HOME[1] + f[1] * 1.15), V(SIN_HOME[0], 2.25, SIN_HOME[1]), 36);
+      orbit(SIN_HOME[0], 2.2, SIN_HOME[1], th, 1.9, 0.05, 38);
     }],
     // 10 — he sees it. His eyes ignite.
     [18.5, 20, (lt, t) => {
       const st = seg(lt, 0.25, 0.85); put(hero, NORTH[0], NORTH[1], 0, lerp(sitPose(hero), 0, st));
       const b = hero.userData.bones; b.leftLeg.rotation.x = b.rightLeg.rotation.x = 1.45 * (1 - st); b.leftArm.rotation.x = b.rightArm.rotation.x = 0.5 * (1 - st);
       b.leftArm.rotation.x = Math.max(b.leftArm.rotation.x, 0.6); flowerToHeroHand();
-      hero.setGlow(lerp(0.35, 2.2, seg(lt, 0.85, 1.35))); heroLight.intensity = 4 * seg(lt, 0.85, 1.35); heroLight.position.set(NORTH[0], 2.8, NORTH[1] + 0.8);
-      camera(V(-4, lerp(2.35, 2.65, ease(lt / 1.5)), lerp(-18.4, -20.1, ease(lt / 1.5))), V(-4, 2.55, -22), 42, lt > 0.85 ? 0.02 : 0, t);
+      hero.setGlow(lerp(0.35, 2.2, seg(lt, 0.85, 1.35))); heroLight.intensity = 1.5 * seg(lt, 0.85, 1.35); heroLight.position.set(NORTH[0], 2.8, NORTH[1] + 0.8);
+      orbit(-4, lerp(2.0, 2.55, ease(lt / 1.5)), -22, 0, lerp(4.2, 2.1, ease(lt / 1.5)), 0.05, 40, lt > 0.85 ? 0.02 : 0, t);
     }],
     // 11 — he lands between her and the raiders
     [20, 21, (lt, t) => {
@@ -191,9 +192,9 @@ export async function createFilm(renderer) {
       ring.position.set(LAND[0], 1.05, LAND[1]); ring.scale.setScalar(0.5 + 9 * easeOut(k)); ring.material.opacity = lt > 0.45 ? 0.9 * (1 - k) : 0;
       if (lt > 0.45) { debris.visible = true; const tau = lt - 0.45; debV.forEach(([vx, vy, vz, sp], i) => { const y = Math.max(1.1, 1.1 + vy * tau - 9.8 * tau * tau * 0.5); e3.set(sp * tau, sp * tau * 0.7, 0); q.setFromEuler(e3); m4.compose(V(LAND[0] + vx * tau * 0.5, y, LAND[1] + vz * tau * 0.5), q, V(1, 1, 1)); debris.setMatrixAt(i, m4); }); debris.instanceMatrix.needsUpdate = true; }
       state.flash = lt > 0.45 ? Math.max(0, 1 - (lt - 0.45) / 0.25) : 0;
-      heroLight.intensity = 6; heroLight.position.set(LAND[0], 3, LAND[1]);
+      heroLight.intensity = 2; heroLight.position.set(LAND[0], 3, LAND[1]);
       put(pillagers[0], P1[0], P1[1], head(P1[0], P1[1], LAND[0], LAND[1])); pillagerAim(pillagers[0], 1);
-      camera(V(1.6, 1.15, 9.6), V(-1.5, 2.7, 5.8), 50, lt > 0.45 && lt < 0.75 ? 0.12 : 0, t);
+      orbit(LAND[0], 2.0, LAND[1], th + 0.5, 5, -0.7, 48, lt > 0.45 && lt < 0.75 ? 0.12 : 0, t);
     }],
     // 12 — catches the arrow; a wave of light throws the raiders back
     [21, 24, (lt, t) => {
@@ -213,10 +214,12 @@ export async function createFilm(renderer) {
         if (lt > 1.3) { const dx = p[0] - LAND[0], dz = p[1] - LAND[1], l = Math.hypot(dx, dz); fly(pi, p, [dx / l, dz / l], lt - 1.3, 6, 0.8, 1.8, Math.PI / 2); }
       });
       const k = clamp01((lt - 1.3) / 0.7); ring.position.set(LAND[0], 1.6, LAND[1]); ring.scale.setScalar(0.5 + 14 * easeOut(k)); ring.material.opacity = lt > 1.3 ? 0.85 * (1 - k) : 0;
-      state.flash = lt > 1.3 ? Math.max(0, 0.7 - (lt - 1.3) / 0.3) : 0; heroLight.intensity = 5 + 6 * (lt > 1.3 ? 1 - k : 0); heroLight.position.set(LAND[0], 3, LAND[1]);
+      state.flash = lt > 1.3 ? Math.max(0, 0.7 - (lt - 1.3) / 0.3) : 0; heroLight.intensity = 1.5 + 3 * (lt > 1.3 ? 1 - k : 0); heroLight.position.set(LAND[0], 3, LAND[1]);
       if (lt < 1.2) { const m = [(LAND[0] + P1[0]) / 2, (LAND[1] + P1[1]) / 2]; const perp = [pdir[1], -pdir[0]];
-        camera(V(m[0] + perp[0] * 4.6, 2.0, m[1] + perp[1] * 4.6), V(m[0], 1.95, m[1]), 46, 0, t); }
-      else camera(V(2.2, 4.2, 14.5), V(-5, 1.4, 8), 50, lt < 1.7 ? 0.1 * (1 - (lt - 1.2) / 0.5) : 0, t);
+        const f = [Math.sin(th), Math.cos(th)], r = [-Math.cos(th), Math.sin(th)];
+        if (lt < 0.4) camera(V(LAND[0] - f[0] * 2.0 + r[0] * 0.55, 2.95, LAND[1] - f[1] * 2.0 + r[1] * 0.55), V(P1[0], 2.0, P1[1]), 40, 0, t);
+        else orbit(LAND[0], 2.3, LAND[1], th + 0.5, 2.6, 0.1, 40); }
+      else { const f = [Math.sin(th), Math.cos(th)]; camera(V(LAND[0] - f[0] * 4.5, 5.5, LAND[1] - f[1] * 4.5), V(P1[0] + f[0] * 1.5, 1.0, P1[1] + f[1] * 1.5), 48, lt < 1.7 ? 0.1 * (1 - (lt - 1.2) / 0.5) : 0, t); }
     }],
     // 13 — the ravager charges at her
     [24, 26.5, (lt, t) => {
@@ -224,7 +227,7 @@ export async function createFilm(renderer) {
       const k = seg(lt, 0, 2.5, x => x); const stopDist = 4; const total = Math.hypot(CONTACT[0] - RAV_START[0], CONTACT[1] - RAV_START[1]) - stopDist;
       put(ravager, RAV_START[0] + D[0] * total * k, RAV_START[1] + D[1] * total * k, RAV_HEAD); ravagerRun(ravager, lt, 0.6);
       sin.visible = true; sin.position.set(SIN_HOME[0], 1, SIN_HOME[1]); sin.rotation.y = head(SIN_HOME[0], SIN_HOME[1], ravager.position.x, ravager.position.z); sinPose(lt); sin.setExpression('scared');
-      camera(V(3.45, 2.25, 2.35), V(ravager.position.x, 1.6, ravager.position.z), 44, 0.03 + 0.04 * k, t);
+      { const rx = ravager.position.x - SIN_HOME[0], rz = ravager.position.z - SIN_HOME[1], rl = Math.hypot(rx, rz); const r = [rx / rl, rz / rl]; camera(V(SIN_HOME[0] - r[0] * 1.6 - r[1] * 0.9, 2.6, SIN_HOME[1] - r[1] * 1.6 + r[0] * 0.9), V(ravager.position.x, 1.6, ravager.position.z), 42, 0.03 + 0.04 * k, t); }
     }],
     // 14 — he stops it with one hand; an arrow hits his back
     [26.5, 28.5, (lt, t) => {
@@ -235,7 +238,8 @@ export async function createFilm(renderer) {
       if (lt > 0.3) { const push = Math.sin(Math.PI * clamp01((lt - 0.3) / 0.3)) * 0.12; hero.position.x += D[0] * push; hero.position.z += D[1] * push; }
       if (lt > 1.2) { arrowBack.visible = true; const fl = Math.sin(Math.PI * clamp01((lt - 1.2) / 0.4)); b.body.rotation.x = -0.18 * fl; b.head.rotation.x = -0.3 * fl; }
       const perp = [D[1], -D[0]];
-      camera(V(H2[0] - perp[0] * 3.1 + D[0] * 1.3, 2.0, H2[1] - perp[1] * 3.1 + D[1] * 1.3), V((H2[0] + CONTACT[0]) / 2, 1.7, (H2[1] + CONTACT[1]) / 2), 48, lt > 0.3 && lt < 0.55 ? 0.1 : 0.01, t);
+      if (lt < 1.1) orbit((H2[0] + CONTACT[0]) / 2, 1.7, (H2[1] + CONTACT[1]) / 2, Math.atan2(perp[0], perp[1]), 8, 0.8, 42, lt > 0.3 && lt < 0.55 ? 0.1 : 0.01, t);
+      else camera(V(H2[0] + D[0] * 2.2 + perp[0] * 0.7, 2.6, H2[1] + D[1] * 2.2 + perp[1] * 0.7), V(CONTACT[0], 1.8, CONTACT[1]), 42, lt < 1.5 ? 0.05 : 0.01, t);
     }],
     // 15 — he throws it; the raiders flee; he falls to one knee
     [28.5, 31, (lt, t) => {
@@ -248,7 +252,7 @@ export async function createFilm(renderer) {
       ravager.visible = true; ravager.position.set(CONTACT[0] - D[0] * dist, 1 + Math.sin(Math.PI * k) * 2.6, CONTACT[1] - D[1] * dist); ravager.rotation.y = RAV_HEAD; ravager.rotation.z = Math.PI * 0.5 * easeOut(k) + Math.PI * 2 * k * (k < 1 ? 1 : 0);
       if (k >= 1) ravager.rotation.z = Math.PI / 2;
       [[4, [-6, -0.5]], [5, [-9, 4]]].forEach(([i, p]) => { const x = p[0] - 3.2 * seg(lt, 0.6, 2.5, x => x); put(pillagers[i], x, p[1], -Math.PI / 2); if (lt > 0.6) humanWalk(pillagers[i], lt, 1.6, 0.8, ['leftLeg', 'rightLeg', 'leftarm', 'rightarm']); });
-      camera(V(3.4, 9.2, 13.2), V(-3, 1.2, 6.2), 46, lt > 0.95 && lt < 1.2 ? 0.08 : 0, t);
+      camera(V(H2[0] + D[0] * 6, 10, H2[1] + D[1] * 6), V(CONTACT[0] - D[0] * 3.5, 1, CONTACT[1] - D[1] * 3.5), 46, lt > 0.95 && lt < 1.2 ? 0.08 : 0, t);
     }],
     // 16 — the village sees the truth
     [31, 34, (lt, t) => {
@@ -256,8 +260,8 @@ export async function createFilm(renderer) {
       S.villagerHomes[0].door.rotation.y = -1.7 * seg(lt, 0.05, 0.5);
       put(villagers[0], -11.5, lerp(1.2, 2.8, seg(lt, 0.4, 1.3)), 0); if (lt > 0.4 && lt < 1.3) villagerWalk(villagers[0], lt);
       put(villagers[1], -6.5, 7.0, head(-6.5, 7, H2[0], H2[1])); put(villagers[2], -8.2, 8.2, head(-8.2, 8.2, H2[0], H2[1]));
-      if (lt < 1.5) camera(V(-11.5, 2.05, 6.4), V(-11.5, 2.1, 2.4), 42);
-      else camera(V(-3.2, 2.1, 8.8), V(-7.4, 2.3, 7.4), 44, 0, t);
+      if (lt < 1.5) orbit(-11.5, 2.2, 2.4, 0, 3.6, 0.1, 40);
+      else orbit(-7.35, 2.2, 7.6, 1.85, 4.2, 0.2, 42, 0, t);
     }],
     // 17 — she gives the flower back
     [34, 37, (lt, t) => {
@@ -270,7 +274,7 @@ export async function createFilm(renderer) {
       if (lt < 1.1) flowerOnGround(); else if (lt < 2.45) flowerToSinHand(); else { b.leftArm.rotation.x = 1.0; flowerToHeroHand(); }
       if (lt > 2.2) b.leftArm.rotation.x = Math.max(b.leftArm.rotation.x, 1.0 * seg(lt, 2.2, 2.45));
       const M = [(H2[0] + sinTo[0]) / 2, (H2[1] + sinTo[1]) / 2]; const ax = [sinTo[0] - H2[0], sinTo[1] - H2[1]]; const al = Math.hypot(...ax); const pp = [-ax[1] / al, ax[0] / al];
-      camera(V(M[0] - pp[0] * 2.8, 1.9, M[1] - pp[1] * 2.8), V(M[0], 1.7, M[1]), 44);
+      { const yaw = Math.atan2(pp[0], pp[1]) + (pp[1] < 0 ? Math.PI : 0); orbit(M[0], 1.6, M[1], yaw, 6, 0.4, 40); }
     }],
     // 18 — the villagers welcome him
     [37, 40, (lt, t) => {
@@ -282,7 +286,7 @@ export async function createFilm(renderer) {
         const v = villagers[i]; put(v, lerp(a[0], z[0], walk), lerp(a[1], z[1], walk), head(lerp(a[0], z[0], walk), lerp(a[1], z[1], walk), H2[0], H2[1])); if (lt < 1.8) villagerWalk(v, lt);
         if (lt > 1.9) v.userData.bones.head.rotation.x = 0.35 * Math.max(0, Math.sin((lt - 1.9) * 9)) * (1 - seg(lt, 2.6, 2.9));
       });
-      camera(V(2.6, 3.2, 11.2), V(-2.6, 1.6, 6.6), 46, 0, t);
+      orbit(-3.6, 1.6, 7, 0.6, 10, 3, 44, 0, t);
     }],
     // 19 — his first smile; crane up over the village
     [40, 44, (lt, t) => {
@@ -291,7 +295,7 @@ export async function createFilm(renderer) {
       [[1, [-3.8, 7.3]], [2, [-4.7, 8.4]], [0, [-5.0, 5.6]]].forEach(([i, p]) => put(villagers[i], p[0], p[1], head(p[0], p[1], H2[0], H2[1])));
       const f = [Math.sin(th), Math.cos(th)]; const face = V(H2[0], 2.72, H2[1]);
       const c0 = face.clone().add(V(f[0] * 0.95, 0, f[1] * 0.95)); const c1 = V(9, 15, 21);
-      const k = seg(lt, 1.8, 4.0); camera(c0.clone().lerp(c1, k), face.clone().lerp(V(-2, 1, 5), k), lerp(36, 46, k));
+      const k = seg(lt, 1.8, 4.0); const c0b = V(H2[0] + f[0] * 1.6, 2.75, H2[1] + f[1] * 1.6); camera(c0b.clone().lerp(c1, k), face.clone().lerp(V(-2, 1, 5), k), lerp(38, 46, k));
     }],
     // 20 — call to action
     [44, 48, (lt, t) => {

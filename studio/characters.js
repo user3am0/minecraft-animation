@@ -57,10 +57,10 @@ export async function loadCast() {
     const eyes = new THREE.Group(); head.add(eyes);
     [-2, 2].forEach(x => {
       const e = new THREE.Mesh(new THREE.PlaneGeometry(2, 1), eyeMat); e.position.set(x, 3.5, -4.03); e.rotation.y = Math.PI; eyes.add(e);
-      const gl = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 3), glowMat); gl.position.set(x, 3.5, -4.12); gl.rotation.y = Math.PI; eyes.add(gl);
+      const gl = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.5), glowMat); gl.position.set(x, 3.5, -4.12); gl.rotation.y = Math.PI; eyes.add(gl);
     });
     m.userData.eyes = { eyeMat, glowMat };
-    m.setGlow = (k) => { glowMat.opacity = 0.15 + 0.6 * k; eyes.scale.setScalar(1 + 0.25 * Math.max(0, k - 1)); };
+    m.setGlow = (k) => { glowMat.opacity = Math.min(0.85, 0.1 + 0.3 * k); eyes.scale.set(1 + 0.08 * Math.max(0, k - 1), 1 + 0.08 * Math.max(0, k - 1), 1); };
     m.setSmile = (on) => { const mt = m.userData.material; const want = on ? heroSmileTex : heroTex; if (mt.map !== want) { mt.map = want; mt.needsUpdate = true; } };
     return m;
   };

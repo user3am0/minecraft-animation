@@ -72,10 +72,11 @@ jobs:
       - name: Tools
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install -q numpy
       - name: Preview contact sheets
-        if: env.MODE == 'preview'
+        if: env.MODE != 'full'
         run: |
           ls frames | wc -l
-          ffmpeg -y -framerate 5 -pattern_type glob -i 'frames/*.png' -vf "scale=180:-1,tile=10x3" -vsync 0 sheet_%02d.png
+          if [ "$MODE" = "keys" ]; then T=6x5; else T=10x3; fi
+          ffmpeg -y -framerate 5 -pattern_type glob -i 'frames/*.png' -vf "scale=180:-1,tile=$T" -vsync 0 sheet_%02d.png
           ffmpeg -y -framerate 5 -pattern_type glob -i 'frames/*.png' -c:v libx264 -pix_fmt yuv420p preview.mp4
       - name: Build film
         if: env.MODE == 'full'

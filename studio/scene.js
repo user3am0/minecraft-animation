@@ -18,9 +18,9 @@ export async function buildScene(renderer, { night = false, film = false } = {})
   const sky = new THREE.Color(night ? 0x14275a : 0x9fd0f2);
   scene.background = sky; scene.fog = new THREE.Fog(sky, 25, 70);
 
-  const hemi = new THREE.HemisphereLight(night ? 0x5a78c8 : 0xffffff, night ? 0x26304a : 0x7f9a6a, night ? 0.85 : 1.0);
+  const hemi = new THREE.HemisphereLight(night ? 0x5a78c8 : 0xffffff, night ? 0x34405e : 0x7f9a6a, night ? 1.3 : 1.0);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(night ? 0xaabfff : 0xfff0d8, night ? 1.25 : 2.0);
+  const sun = new THREE.DirectionalLight(night ? 0xb8c8ff : 0xfff0d8, night ? 1.7 : 2.0);
   sun.position.set(night ? -20 : 25, 35, 18); sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 120 });
   sun.shadow.bias = -0.0005; scene.add(sun); scene.add(sun.target);
