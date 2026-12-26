@@ -11,7 +11,7 @@ const srv = http.createServer((q, res) => { if (q.url.startsWith('/favicon')) { 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: W, height: H } });
 let errors = 0;
-p.on('console', m => { if (m.type() === 'error') { errors++; console.log('console:', m.text()); } }); p.on('pageerror', e => { errors++; console.log('PAGEERROR', e.message); });
+p.on('console', m => { if (m.type() === 'error') { errors++; console.log('console:', m.text()); } }); p.on('pageerror', e => { errors++; console.log('PAGEERROR', e.message, e.stack); process.exit(2); });
 await p.goto(`http://localhost:8092/film.html?w=${W}&h=${H}`); await p.waitForFunction(() => window.READY, null, { timeout: 300000 });
 fs.mkdirSync('frames', { recursive: true });
 console.log(`shard ${SHARD + 1}/${SHARDS}: ${mine.length} frames (${MODE})`);
