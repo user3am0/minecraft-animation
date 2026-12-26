@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><body style="margin:0;background:#000">
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { buildScene } from './scene.js';
+const q=new URLSearchParams(location.search); const W=+q.get('w')||1080,H=+q.get('h')||1920;
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+r.setSize(W,H); r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap; r.outputColorSpace=THREE.SRGBColorSpace;
+r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.05;
+document.body.appendChild(r.domElement);
+const S=await buildScene(r,{night:q.get('night')==='1'});
+const cam=new THREE.PerspectiveCamera(45,W/H,0.05,200);
+window.shot=(o)=>{ S.sin.setExpression(o.expr||'neutral'); S.sin.pose(o.t||0.4,{walk:o.walk||0});
+  cam.fov=o.fov||45; cam.updateProjectionMatrix(); cam.position.set(...o.pos); cam.lookAt(...o.look); r.render(S.scene,cam); return true; };
+// wait for all textures
+await new Promise(res=>setTimeout(res,2500));
+window.READY=true;
+</script></body></html>

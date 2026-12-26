@@ -1,0 +1,56 @@
+// Shared scene: Sin's pink house + sakura tree beside the villagers' village.
+import * as THREE from 'three';
+import { World, terrain, pinkHouse, sakura, villagerHouse, farm } from './world.js';
+import { createSin } from './sin.js';
+import { loadGeo } from './geo.js';
+
+async function img(src) { const i = new Image(); i.src = src; await i.decode(); return i; }
+async function layeredTexture(srcs) {
+  const imgs = await Promise.all(srcs.map(img));
+  const c = document.createElement('canvas'); c.width = imgs[0].width; c.height = imgs[0].height;
+  const g = c.getContext('2d'); imgs.forEach(i => g.drawImage(i, 0, 0));
+  const t = new THREE.CanvasTexture(c); t.magFilter = t.minFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export async function buildScene(renderer, { night = false } = {}) {
+  const scene = new THREE.Scene();
+  const sky = new THREE.Color(night ? 0x0d1b3d : 0x9fd0f2);
+  scene.background = sky; scene.fog = new THREE.Fog(sky, 25, 70);
+
+  const hemi = new THREE.HemisphereLight(night ? 0x5a78c8 : 0xffffff, night ? 0x1a2238 : 0x7f9a6a, night ? 0.55 : 1.0);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight(night ? 0x9fb6ff : 0xfff0d8, night ? 0.7 : 2.0);
+  sun.position.set(night ? -20 : 25, 35, 18); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 120 });
+  sun.shadow.bias = -0.0005; scene.add(sun); scene.add(sun.target);
+
+  const w = new World(scene);
+  terrain(w, -34, -30, 30, 26);
+  const home = pinkHouse(w, 0, 0);
+  sakura(w, 11, -2);
+  const vh1 = villagerHouse(w, -14, 1);
+  const vh2 = villagerHouse(w, -22, -9);
+  const vh3 = villagerHouse(w, -9, -12);
+  farm(w, -20, 6);
+  // paths linking the houses
+  for (let x = -22; x <= 3; x++) w.set(x, 0, 3, 'path');
+  for (let z = -6; z <= 3; z++) w.set(-12, 0, z, 'path');
+  for (let z = 1; z <= 3; z++) w.set(3, 0, z, 'path');
+  w.set(-7, 1, 6, 'hay'); w.set(-6, 1, 6, 'hay'); w.set(-7, 2, 6, 'hay');
+  // flowers
+  [[5, 4, 'flower_tulip_pink'], [6, 5, 'flower_oxeye_daisy'], [-2, 5, 'flower_tulip_pink'], [8, 2, 'flower_houstonia'], [14, 3, 'flower_tulip_pink'], [-4, 6, 'flower_dandelion']]
+    .forEach(([x, z, n]) => w.plant(x, 1, z, n));
+  for (let i = 0; i < 60; i++) { const x = ((i * 37) % 60) - 30, z = ((i * 53) % 50) - 24; if (!w.get(x, 1, z) && !w.get(x, 0, z)?.includes('path') && w.get(x, 0, z) === 'grass' && Math.abs(x - 3) > 6) w.plant(x, 1, z, 'tallgrass', 0x8ec45f); }
+  w.build();
+
+  const sin = createSin(); sin.position.set(3.5, 1, 2.6); scene.add(sin);
+
+  const vgeo = await (await fetch('./mc/models/villager_v2.geo.json')).json();
+  const vtex = await layeredTexture(['./mc/entity/villager2/villager.png', './mc/entity/villager2/biomes/biome_plains.png']);
+  const villagers = [[-11.5, 4.2, 0.6], [-16, 4.6, -0.4], [-8, 3.8, 2.6]].map(([x, z, r]) => {
+    const v = loadGeo(vgeo, vtex, { skip: ['brim'] }); v.position.set(x, 1, z); v.rotation.y = r; scene.add(v); return v;
+  });
+
+  return { scene, sun, hemi, world: w, sin, villagers, home, villagerHomes: [vh1, vh2, vh3] };
+}

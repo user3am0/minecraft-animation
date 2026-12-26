@@ -1,0 +1,49 @@
+name: Studio stills (character & set preview)
+
+on:
+  push:
+    branches: [main]
+    paths: ['studio/**', '.github/workflows/stills.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  stills:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Fetch official Minecraft assets (Mojang bedrock-samples, not committed)
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/Mojang/bedrock-samples.git /tmp/bs
+          git -C /tmp/bs sparse-checkout set resource_pack/models/entity resource_pack/textures/entity/villager2 resource_pack/textures/blocks
+          mkdir -p mc/entity
+          cp -r /tmp/bs/resource_pack/textures/blocks mc/blocks
+          cp -r /tmp/bs/resource_pack/textures/entity/villager2 mc/entity/villager2
+          cp -r /tmp/bs/resource_pack/models/entity mc/models
+          pip install -q pillow
+          python3 -c "from PIL import Image;[Image.open(f'mc/blocks/{n}.tga').save(f'mc/blocks/{n}.png') for n in ['leaves_oak','tallgrass']]"
+      - name: Install renderer
+        run: |
+          npm init -y >/dev/null
+          npm install playwright@1.49.0
+          npx playwright install --with-deps chromium
+      - name: Render stills
+        run: node stills.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stills
+          path: studio/out/*.png
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete stills --yes --cleanup-tag || true
+          gh release create stills out/*.png --title "Studio stills" --notes "Character and set preview"
