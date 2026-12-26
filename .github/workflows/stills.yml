@@ -3,7 +3,7 @@ name: Studio stills (character & set preview)
 on:
   push:
     branches: [main]
-    paths: ['studio/**', '.github/workflows/stills.yml']
+    paths: ['studio/sin.js', 'studio/world.js', 'studio/scene.js', 'studio/stills.*', '.github/workflows/stills.yml']
   workflow_dispatch:
 
 permissions:
@@ -21,15 +21,7 @@ jobs:
         with:
           node-version: 20
       - name: Fetch official Minecraft assets (Mojang bedrock-samples, not committed)
-        run: |
-          git clone --depth 1 --filter=blob:none --sparse https://github.com/Mojang/bedrock-samples.git /tmp/bs
-          git -C /tmp/bs sparse-checkout set resource_pack/models/entity resource_pack/textures/entity/villager2 resource_pack/textures/blocks
-          mkdir -p mc/entity
-          cp -r /tmp/bs/resource_pack/textures/blocks mc/blocks
-          cp -r /tmp/bs/resource_pack/textures/entity/villager2 mc/entity/villager2
-          cp -r /tmp/bs/resource_pack/models/entity mc/models
-          pip install -q pillow
-          python3 -c "from PIL import Image;[Image.open(f'mc/blocks/{n}.tga').save(f'mc/blocks/{n}.png') for n in ['leaves_oak','tallgrass']]"
+        run: ./fetch_assets.sh
       - name: Install renderer
         run: |
           npm init -y >/dev/null

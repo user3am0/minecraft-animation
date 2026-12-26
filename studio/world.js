@@ -166,3 +166,13 @@ export function farm(w, x, z) {
   w.fill(x, 0, z, x + 4, 0, z + 2, 'farmland');
   for (let i = 0; i <= 4; i++) for (let j = 0; j <= 2; j++) w.plant(x + i, 1, z + j, 'wheat_stage_7');
 }
+
+export function oakTree(w, x, z) {
+  for (let y = 1; y <= 5; y++) w.set(x, y, z, 'oak_log');
+  for (let a = -2; a <= 2; a++) for (let c = -2; c <= 2; c++) for (let y = 4; y <= 5; y++) {
+    if (Math.abs(a) === 2 && Math.abs(c) === 2) continue; if (!w.get(x + a, y, z + c)) w.set(x + a, y, z + c, 'oak_leaves');
+  }
+  for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) for (let y = 6; y <= 7; y++) {
+    if (y === 7 && Math.abs(a) + Math.abs(c) === 2) continue; if (!w.get(x + a, y, z + c)) w.set(x + a, y, z + c, 'oak_leaves');
+  }
+}

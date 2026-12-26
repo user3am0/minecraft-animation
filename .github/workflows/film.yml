@@ -1,0 +1,97 @@
+name: Film render (20 machines)
+
+on:
+  push:
+    branches: [main]
+    paths: ['studio/film.js', 'studio/characters.js', 'studio/film.html', 'studio/film.mjs', 'studio/cues.json']
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: preview or full
+        default: full
+
+permissions:
+  contents: write
+
+concurrency:
+  group: film
+  cancel-in-progress: true
+
+env:
+  MODE: ${{ github.event.inputs.mode || 'preview' }}
+
+jobs:
+  render:
+    name: Machine ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    defaults:
+      run:
+        working-directory: studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Fetch official Minecraft assets
+        run: ./fetch_assets.sh
+      - name: Install renderer
+        run: |
+          npm init -y >/dev/null
+          npm install playwright@1.49.0
+          npx playwright install --with-deps chromium
+      - name: Render my frames
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: 20
+        run: node film.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.shard }}
+          path: studio/frames/*.png
+          retention-days: 2
+
+  stitch:
+    name: Stitch, sound, publish
+    needs: render
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          merge-multiple: true
+          path: studio/frames
+      - name: Tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install -q numpy
+      - name: Preview contact sheets
+        if: env.MODE == 'preview'
+        run: |
+          ls frames | wc -l
+          ffmpeg -y -framerate 5 -pattern_type glob -i 'frames/*.png' -vf "scale=180:-1,tile=10x3" -vsync 0 sheet_%02d.png
+          ffmpeg -y -framerate 5 -pattern_type glob -i 'frames/*.png' -c:v libx264 -pix_fmt yuv420p preview.mp4
+      - name: Build film
+        if: env.MODE == 'full'
+        run: |
+          ls frames | wc -l
+          python3 music.py
+          python3 audio.py
+          ffmpeg -y -framerate 30 -pattern_type glob -i 'frames/*.png' -i audio.wav -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest -movflags +faststart herobrine-saved-the-village.mp4
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$MODE" = "full" ]; then
+            gh release delete film --yes --cleanup-tag || true
+            gh release create film herobrine-saved-the-village.mp4 --title "Herobrine Saved the Village That Hated Him" --notes "Rendered in parallel on 20 GitHub Actions machines."
+          else
+            gh release delete film-preview --yes --cleanup-tag || true
+            gh release create film-preview sheet_*.png preview.mp4 --title "Film preview" --notes "Every 6th frame, half resolution"
+          fi

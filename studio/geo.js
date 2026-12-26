@@ -54,7 +54,8 @@ export function loadGeo(json, texture, { identifier, skip = [] } = {}) {
   for (const name in bones) {
     const { group, def } = bones[name];
     const pv = def.pivot || [0, 0, 0];
-    const parent = def.parent && bones[def.parent];
+    const parentKey = def.parent && Object.keys(bones).find(k => k.toLowerCase() === def.parent.toLowerCase());
+    const parent = parentKey && bones[parentKey];
     const ppv = parent ? (parent.def.pivot || [0, 0, 0]) : [0, 0, 0];
     group.position.set(pv[0] - ppv[0], pv[1] - ppv[1], pv[2] - ppv[2]);
     if (def.rotation) group.rotation.set(-THREE.MathUtils.degToRad(def.rotation[0]), -THREE.MathUtils.degToRad(def.rotation[1]), THREE.MathUtils.degToRad(def.rotation[2]), 'ZYX');
@@ -66,6 +67,7 @@ export function loadGeo(json, texture, { identifier, skip = [] } = {}) {
     }
     (parent ? parent.group : model).add(group);
   }
+  outer.userData.material = material;
   outer.userData.bones = Object.fromEntries(Object.entries(bones).map(([k, v]) => [k, v.group]));
   return outer;
 }

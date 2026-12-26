@@ -1,0 +1,38 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}
+canvas{position:absolute;inset:0}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%)}
+#cta{position:absolute;left:0;right:0;top:22%;text-align:center;opacity:0;font-family:"DejaVu Sans",Arial,sans-serif;font-weight:900;color:#fff}
+#cta .q{font-size:76px;line-height:1.1;-webkit-text-stroke:6px #000;paint-order:stroke fill;text-shadow:0 6px 0 #000}
+#cta .row{margin-top:54px;display:flex;justify-content:center;gap:44px}
+#cta .btn{display:flex;align-items:center;gap:18px;padding:22px 40px;border-radius:999px;font-size:60px;border:6px solid #000;box-shadow:0 8px 0 #000}
+#cta .yes{background:#ff5c8a}#cta .no{background:#5b5f6b}
+#cta .hint{margin-top:44px;font-size:46px;-webkit-text-stroke:4px #000;paint-order:stroke fill}
+</style></head><body>
+<div id="flash"></div><div id="vig"></div>
+<div id="cta"><div class="q">Would you let<br>him in?</div>
+<div class="row"><div class="btn yes"><svg width="62" height="56" viewBox="0 0 32 29"><path d="M16 29 3 16C-1 12 0 5 5 2.5 9 .5 13 2 16 6c3-4 7-5.5 11-3.5 5 2.5 6 9.5 2 13.5z" fill="#fff" stroke="#000" stroke-width="2"/></svg>YES</div>
+<div class="btn no"><svg width="52" height="52" viewBox="0 0 10 10"><path d="M1 1 9 9M9 1 1 9" stroke="#fff" stroke-width="2.4" stroke-linecap="square"/></svg>NO</div></div>
+<div class="hint">Tell me in the comments</div></div>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { createFilm } from './film.js';
+const q=new URLSearchParams(location.search); const W=+q.get('w')||1080,H=+q.get('h')||1920;
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+r.setPixelRatio(1); r.setSize(W,H); r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap;
+r.outputColorSpace=THREE.SRGBColorSpace; r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.15;
+document.body.appendChild(r.domElement);
+if (W!==1080){ document.getElementById('cta').style.transform=`scale(${W/1080})`; document.getElementById('cta').style.transformOrigin='top center'; }
+let LD=0,TT=0; THREE.DefaultLoadingManager.onProgress=(u,l,t)=>{LD=l;TT=t;};
+const F=await createFilm(r);
+F.cam.aspect=W/H; F.cam.updateProjectionMatrix();
+const flash=document.getElementById('flash'), cta=document.getElementById('cta');
+window.renderFrame=(t)=>{ const st=F.frame(t); r.render(F.scene,F.cam); flash.style.opacity=st.flash; cta.style.opacity=st.cta; return true; };
+// wait until every texture has loaded, then warm up shaders
+await new Promise(res=>{ const chk=()=>{ if(TT>0&&LD>=TT) res(); else setTimeout(chk,200); }; setTimeout(chk,500); });
+for (const t of [0,10,20,30,44]) window.renderFrame(t);
+window.READY=true;
+</script></body></html>
