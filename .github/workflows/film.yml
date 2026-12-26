@@ -3,7 +3,7 @@ name: Film render (20 machines)
 on:
   push:
     branches: [main]
-    paths: ['studio/film.js', 'studio/characters.js', 'studio/film.html', 'studio/film.mjs', 'studio/cues.json']
+    paths: ['studio/film.js', 'studio/characters.js', 'studio/film.html', 'studio/film.mjs', 'studio/geo.js', 'studio/cues.json']
   workflow_dispatch:
     inputs:
       mode:
