@@ -19,7 +19,7 @@ export const ease = (x) => { x = clamp01(x); return x < 0.5 ? 4 * x * x * x : 1 
 export const easeOut = (x) => 1 - Math.pow(1 - clamp01(x), 3);
 export const easeIn = (x) => Math.pow(clamp01(x), 3);
 // progress of t inside [a,b], eased
-export const seg = (t, a, b, f = ease) => f((t - a) / (b - a));
+export const seg = (t, a, b, f = ease) => f(clamp01((t - a) / (b - a)));
 
 function resetBones(model) {
   for (const b of Object.values(model.userData.bones)) { b.rotation.copy(b.userData.rest); b.position.copy(b.userData.restPos); }
@@ -41,7 +41,7 @@ export async function loadCast() {
   });
   const heroSmileTex = await layered(['./mc/entity/steve.png'], g => {
     g.fillStyle = '#ffffff'; g.fillRect(9, 12, 2, 1); g.fillRect(13, 12, 2, 1);
-    g.fillStyle = '#b07a5c'; g.fillRect(9, 13, 6, 2); g.fillStyle = '#2a140c'; g.fillRect(10, 14, 4, 1); g.fillRect(9, 13, 1, 1); g.fillRect(14, 13, 1, 1);
+    g.fillStyle = '#b07a5c'; g.fillRect(9, 13, 6, 2); g.fillStyle = '#5a3020'; g.fillRect(11, 14, 2, 1); g.fillRect(10, 13, 1, 1); g.fillRect(13, 13, 1, 1);
   });
   const villTex = await layered(['./mc/entity/villager2/villager.png', './mc/entity/villager2/biomes/biome_plains.png']);
   const pillTex = await layered(['./mc/entity/pillager.png']);
