@@ -471,8 +471,9 @@ def S_scare_off(t, lt):
     for i, (c, v) in enumerate(smokes):
         if 1.85 < lt:
             tau = lt - 1.85; c.location = Vector((PILL_AT[0] + 5.6, PILL_AT[1] + 0.8, 1.4)) + v * tau; s = max(0, 1 - tau * 1.5); c.scale = (s, s, s)
-    tx = lerp(SAVE[0] + 1.2, PILL_AT[0] + 3.0, seg(lt, 0.7, 2.0))
-    orbit((tx, SAVE[1] + 0.2, 1.8), math.radians(170), lerp(6.5, 8.5, seg(lt, 0.7, 2.0)), 0.9, 40, 5.6)
+    px_now = P.root.location.x if P.root.location.z > -5 else PILL_AT[0] + 6
+    tx = lerp(SAVE[0] + 1.2, min(px_now, PILL_AT[0] + 5.6) - 0.6, seg(lt, 0.6, 1.6))
+    orbit((tx, SAVE[1] + 0.2, 1.8), math.radians(170), lerp(6.5, 8.0, seg(lt, 0.7, 2.0)), 0.9, 40, 5.6)
 
 def S_village_sees(t, lt):
     sx, sy = SIN_HOME[0] - 0.6, SIN_HOME[1]
@@ -490,7 +491,7 @@ def S_village_sees(t, lt):
     if lt < 1.0:
         orbit((9.0, 0.85, 2.3), heading(7.5, 0.5, *SAVE), 4.2, 0.1, 38, 2.8)
     else:
-        orbit((SAVE[0] - 0.3, SAVE[1], 1.9), math.radians(150), 3.4, 0.4, 38, 2.4)
+        orbit((SAVE[0] - 0.3, SAVE[1], 1.8), math.radians(140), 4.4, 0.5, 38, 2.8)
 
 def S_invite(t, lt):
     # the villager who slammed the door now opens it and waves him in
