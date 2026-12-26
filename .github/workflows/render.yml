@@ -1,0 +1,76 @@
+name: Render animation on 20 machines
+
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'render.mjs', '.github/workflows/render.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: render
+  cancel-in-progress: true
+
+jobs:
+  render:
+    name: Machine ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install renderer
+        run: |
+          npm init -y >/dev/null
+          npm install playwright@1.49.0
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y ffmpeg
+      - name: Render my slice of frames
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: 20
+        run: node render.mjs
+      - name: Encode slice
+        run: |
+          ffmpeg -y -framerate 30 -i frames/f_%05d.png -c:v libx264 -pix_fmt yuv420p -crf 20 \
+            segment_$(printf '%02d' ${{ matrix.shard }}).mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: segment-${{ matrix.shard }}
+          path: segment_*.mp4
+
+  stitch:
+    name: Stitch final video
+    needs: render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: segment-*
+          merge-multiple: true
+      - name: Join 20 slices
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          ls segment_*.mp4 | sort | sed "s/^/file '/; s/$/'/" > list.txt
+          ffmpeg -y -f concat -safe 0 -i list.txt -c copy minecraft-animation.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: minecraft-animation
+          path: minecraft-animation.mp4
+      - name: Publish to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest minecraft-animation.mp4 \
+            --title "Minecraft animation (rendered on 20 machines)" \
+            --notes "30 seconds, 1280x720, 30 fps. Each of 20 GitHub Actions machines rendered 45 frames in parallel."

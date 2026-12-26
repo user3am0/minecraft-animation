@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minecraft-style Animation</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#87ceeb;font-family:monospace}
+  #label{position:fixed;top:12px;left:0;right:0;text-align:center;color:#fff;font-size:20px;
+    text-shadow:2px 2px 0 #3f3f3f;pointer-events:none;letter-spacing:2px}
+</style>
+</head>
+<body>
+<div id="label">BLOCK WORLD</div>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+// Seeded random so every render machine draws the same world
+let _seed=1337; Math.random=()=>{_seed=(_seed*16807)%2147483647;return (_seed-1)/2147483646;};
+const params=new URLSearchParams(location.search);
+const RENDER_MODE=params.has('render');
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb, 30, 70);
+
+const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.1, 200);
+const renderer = new THREE.WebGLRenderer({antialias:false, preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+// Pixel textures
+function pixelTex(base, noise, size=16, top=null){
+  const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    let col=base;
+    if(top && y<4+((x*7)%3)) col=top;
+    const v=(Math.random()-0.5)*noise;
+    const r=Math.max(0,Math.min(255,((col>>16)&255)+v));
+    const gg=Math.max(0,Math.min(255,((col>>8)&255)+v));
+    const b=Math.max(0,Math.min(255,(col&255)+v));
+    g.fillStyle=`rgb(${r|0},${gg|0},${b|0})`;g.fillRect(x,y,1,1);
+  }
+  const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;
+  t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+const M = t => new THREE.MeshLambertMaterial({map:t});
+const grassTop=M(pixelTex(0x5fa83a,40)), dirt=M(pixelTex(0x866043,40)),
+      grassSide=M(pixelTex(0x866043,35,16,0x5fa83a));
+const grassMats=[grassSide,grassSide,grassTop,dirt,grassSide,grassSide];
+const wood=M(pixelTex(0x6b5131,30)), leaves=M(pixelTex(0x3c8a2a,60)),
+      stone=M(pixelTex(0x7d7d7d,40)), water=new THREE.MeshLambertMaterial({color:0x3f76e4,transparent:true,opacity:0.8});
+
+const box=new THREE.BoxGeometry(1,1,1);
+
+// Terrain
+const H=(x,z)=>Math.floor(2+Math.sin(x*0.25)*1.5+Math.cos(z*0.2)*1.5);
+const N=24;
+for(let x=-N;x<N;x++)for(let z=-N;z<N;z++){
+  const h=H(x,z);
+  const top=new THREE.Mesh(box,grassMats);top.position.set(x,h,z);top.receiveShadow=true;scene.add(top);
+  for(let y=h-1;y>=h-2;y--){const m=new THREE.Mesh(box,y<h-1?stone:dirt);m.position.set(x,y,z);scene.add(m);}
+}
+// Pond
+for(let x=6;x<11;x++)for(let z=-10;z<-5;z++){const w=new THREE.Mesh(box,water);w.position.set(x,H(x,z)+0.9,z);w.scale.y=0.2;scene.add(w);}
+
+// Trees
+function tree(x,z){
+  const h=H(x,z);
+  for(let i=1;i<=4;i++){const t=new THREE.Mesh(box,wood);t.position.set(x,h+i,z);t.castShadow=true;scene.add(t);}
+  for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=3;dy<=5;dy++){
+    if(Math.abs(dx)+Math.abs(dz)+(dy-3)>4)continue; if(dx==0&&dz==0&&dy<5)continue;
+    const l=new THREE.Mesh(box,leaves);l.position.set(x+dx,h+dy+1,z+dz);l.castShadow=true;scene.add(l);
+  }
+}
+[[-8,-6],[-12,8],[5,10],[14,-2],[-3,15],[-16,-12],[10,16]].forEach(p=>tree(...p));
+
+// Clouds
+const clouds=new THREE.Group();
+const cloudMat=new THREE.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:0.9});
+for(let i=0;i<8;i++){const c=new THREE.Mesh(new THREE.BoxGeometry(6+Math.random()*6,1,3+Math.random()*4),cloudMat);
+  c.position.set(-40+i*11,20+Math.random()*3,-20+Math.random()*40);clouds.add(c);}
+scene.add(clouds);
+
+// Character (Steve-like)
+function part(w,h,d,color,y){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color}));m.castShadow=true;return m;}
+const steve=new THREE.Group();
+const head=part(0.5,0.5,0.5,0xc69c6d);head.position.y=1.75;steve.add(head);
+const hair=part(0.52,0.15,0.52,0x3b2a1a);hair.position.y=2.0;steve.add(hair);
+const eyeL=part(0.08,0.08,0.02,0x3a3aa0);eyeL.position.set(-0.11,1.78,0.26);steve.add(eyeL);
+const eyeR=eyeL.clone();eyeR.position.x=0.11;steve.add(eyeR);
+const body=part(0.5,0.75,0.25,0x2fa3b5);body.position.y=1.125;steve.add(body);
+function limb(color,x,y){const g=new THREE.Group();g.position.set(x,y,0);const m=part(0.25,0.75,0.25,color);m.position.y=-0.375;g.add(m);steve.add(g);return g;}
+const armL=limb(0xc69c6d,-0.375,1.5), armR=limb(0xc69c6d,0.375,1.5);
+const legL=limb(0x3b3f9e,-0.125,0.75), legR=limb(0x3b3f9e,0.125,0.75);
+scene.add(steve);
+
+// Pig
+const pig=new THREE.Group();
+const pb=part(0.9,0.6,0.6,0xf0a5a2);pb.position.y=0.7;pig.add(pb);
+const ph=part(0.5,0.5,0.5,0xf0a5a2);ph.position.set(0.6,0.8,0);pig.add(ph);
+const sn=part(0.05,0.2,0.25,0xd9817e);sn.position.set(0.87,0.75,0);pig.add(sn);
+const pigLegs=[];[[-0.3,-0.2],[-0.3,0.2],[0.3,-0.2],[0.3,0.2]].forEach(([x,z])=>{const l=part(0.2,0.4,0.2,0xe8958f);l.position.set(x,0.2,z);pig.add(l);pigLegs.push(l);});
+scene.add(pig);
+
+// Lights
+scene.add(new THREE.AmbientLight(0xffffff,0.55));
+const sun=new THREE.DirectionalLight(0xfff2cc,1.1);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30});
+scene.add(sun);
+const sunBlock=new THREE.Mesh(new THREE.BoxGeometry(4,4,0.5),new THREE.MeshBasicMaterial({color:0xfff07a}));scene.add(sunBlock);
+
+const clock=new THREE.Clock();
+const sky=new THREE.Color();
+const cloudStart=clouds.children.map(c=>c.position.x);
+function drawAt(t){
+  // Steve walks a circle
+  const R=8, a=t*0.35;
+  const sx=Math.cos(a)*R, sz=Math.sin(a)*R;
+  const gy=H(Math.round(sx),Math.round(sz))+0.5;
+  steve.position.set(sx, gy, sz);
+  steve.rotation.y=-a;
+  const sw=Math.sin(t*6)*0.7;
+  armL.rotation.x=sw;armR.rotation.x=-sw;legL.rotation.x=-sw;legR.rotation.x=sw;
+  head.rotation.y=Math.sin(t*0.8)*0.3;
+
+  // Pig follows
+  const pa=a-0.5, px=Math.cos(pa)*R, pz=Math.sin(pa)*R;
+  pig.position.set(px,H(Math.round(px),Math.round(pz))+0.5,pz);pig.lookAt(sx,pig.position.y,sz);pig.rotateY(-Math.PI/2);
+  pigLegs.forEach((l,i)=>l.rotation.z=Math.sin(t*8+i*Math.PI)*0.5);
+
+  // Day/night cycle
+  const day=t*0.08;
+  sun.position.set(Math.cos(day)*40,Math.sin(day)*40,10);
+  sunBlock.position.copy(sun.position);sunBlock.lookAt(0,0,0);
+  const k=Math.max(0,Math.sin(day));
+  sky.setRGB(0.05+0.48*k,0.07+0.74*k,0.15+0.77*k);
+  scene.background.copy(sky);scene.fog.color.copy(sky);
+  sun.intensity=0.2+k*1.0;
+
+  clouds.children.forEach((c,i)=>{c.position.x=((cloudStart[i]+45+t*1.2)%90)-45;});
+
+  // Camera orbit
+  const ca=t*0.1;
+  camera.position.set(Math.cos(ca)*22,14,Math.sin(ca)*22);
+  camera.lookAt(0,3,0);
+
+  renderer.render(scene,camera);
+}
+if(RENDER_MODE){
+  // Headless frame renderer: GitHub Actions calls window.renderFrame(t)
+  steve.position.y=H(8,0)+0.5;
+  window.renderFrame=(t)=>{drawAt(t);drawAt(t);return true;};
+  window.RENDER_READY=true;
+}else{
+  (function loop(){drawAt(clock.getElapsedTime());requestAnimationFrame(loop);})();
+}
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+</script>
+</body>
+</html>
