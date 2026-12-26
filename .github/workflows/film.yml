@@ -7,8 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: preview or full
+        description: preview, keys, frames or full
         default: full
+      frames:
+        description: comma-separated times (frames mode)
+        default: ''
 
 permissions:
   contents: write
@@ -48,6 +51,7 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}
           SHARDS: 20
+          FRAMES: ${{ github.event.inputs.frames }}
         run: node film.mjs
       - uses: actions/upload-artifact@v4
         with:
@@ -76,8 +80,8 @@ jobs:
         run: |
           ls frames | wc -l
           if [ "$MODE" = "keys" ]; then T=6x5; else T=10x3; fi
-          ffmpeg -y -framerate 5 -pattern_type glob -i 'frames/*.png' -vf "scale=180:-1,tile=$T" -vsync 0 sheet_%02d.png
-          ffmpeg -y -framerate 5 -pattern_type glob -i 'frames/*.png' -c:v libx264 -pix_fmt yuv420p preview.mp4
+          [ "$MODE" = "frames" ] || ffmpeg -y -framerate 5 -pattern_type glob -i 'frames/*.png' -vf "scale=180:-1,tile=$T" -vsync 0 sheet_%02d.png
+          if [ "$MODE" = "frames" ]; then cp frames/*.png . ; for f in f_*.png; do mv $f sheet_$f; done; touch preview.mp4; else ffmpeg -y -framerate 5 -pattern_type glob -i 'frames/*.png' -c:v libx264 -pix_fmt yuv420p preview.mp4; fi
       - name: Build film
         if: env.MODE == 'full'
         run: |

@@ -3,10 +3,11 @@ import { chromium } from 'playwright';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 const SHARD = +(process.env.SHARD ?? 0), SHARDS = +(process.env.SHARDS ?? 20), MODE = process.env.MODE || 'full';
 const FPS = 30, DURATION = 48, STEP = MODE === 'preview' ? 6 : 1;
-const W = MODE === 'full' ? 1080 : 540, H = MODE === 'full' ? 1920 : 960;
+const W = MODE === 'full' || MODE === 'frames' ? 1080 : 540, H = MODE === 'full' || MODE === 'frames' ? 1920 : 960;
 const CUTS = [0, 1.5, 3.5, 5.5, 8, 10, 12, 15, 17, 18.5, 20, 21, 24, 26.5, 28.5, 31, 34, 37, 40, 44, 48];
 const all = [];
-if (MODE === 'keys') { for (let i = 0; i < CUTS.length - 1; i++) { const a = CUTS[i], b = CUTS[i + 1]; [a + 0.15, (a + b) / 2, b - 0.15].forEach(t => all.push(Math.round(t * FPS))); } }
+if (MODE === 'frames') { (process.env.FRAMES || '').split(',').filter(Boolean).forEach(t => all.push(Math.round(+t * FPS))); }
+else if (MODE === 'keys') { for (let i = 0; i < CUTS.length - 1; i++) { const a = CUTS[i], b = CUTS[i + 1]; [a + 0.15, (a + b) / 2, b - 0.15].forEach(t => all.push(Math.round(t * FPS))); } }
 else for (let f = 0; f < FPS * DURATION; f += STEP) all.push(f);
 const per = Math.ceil(all.length / SHARDS); const mine = all.slice(SHARD * per, SHARD * per + per);
 const types = { '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.html': 'text/html' };

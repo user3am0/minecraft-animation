@@ -38,7 +38,7 @@ export async function buildScene(renderer, { night = false, film = false } = {})
   for (let x = -22; x <= 3; x++) w.set(x, 0, 3, 'path');
   for (let z = -6; z <= 3; z++) w.set(-12, 0, z, 'path');
   for (let z = 1; z <= 3; z++) w.set(2, 0, z, 'path');
-  w.set(-7, 1, 6, 'hay'); w.set(-6, 1, 6, 'hay'); w.set(-7, 2, 6, 'hay');
+  if (!film) { w.set(-7, 1, 6, 'hay'); w.set(-6, 1, 6, 'hay'); w.set(-7, 2, 6, 'hay'); }
   // flowers
   [[5, 4, 'flower_tulip_pink'], [6, 5, 'flower_oxeye_daisy'], [-2, 5, 'flower_tulip_pink'], [8, 2, 'flower_houstonia'], [14, 3, 'flower_tulip_pink'], [-4, 6, 'flower_dandelion']]
     .forEach(([x, z, n]) => w.plant(x, 1, z, n));

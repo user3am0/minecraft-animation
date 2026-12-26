@@ -101,7 +101,7 @@ export async function createFilm(renderer) {
       S.villagerHomes[0].door.rotation.y = -1.7 * (1 - seg(lt, 0.3, 0.55, easeIn));
       put(villagers[0], -11.5, 0.6, 0); villagers[0].visible = lt < 0.5;
       hero.setGlow(1 + 0.2 * Math.sin(lt * 6));
-      orbit(-11.5, 2.6, 3.6, Math.PI + 1.0, lerp(2.7, 2.4, lt / 1.5), -0.1, 40, lt > 0.5 && lt < 0.75 ? 0.04 : 0, t);
+      orbit(-11.5, 2.4, 3.2, Math.PI + 0.8, lerp(3.2, 2.8, lt / 1.5), 0, 42, lt > 0.5 && lt < 0.75 ? 0.04 : 0, t);
     }],
     // 2 — alone in the street, villagers turn away
     [1.5, 3.5, (lt, t) => {
@@ -124,7 +124,7 @@ export async function createFilm(renderer) {
       sinPose(lt, lt < 1.4 ? 1 : 0); sin.setExpression(lt > 1.6 ? 'happy' : 'neutral');
       sin.userData.arms[0].rotation.x = -1.3 * seg(lt, 1.6, 2.1);
       flowerToSinHand();
-      orbit(-4, 1.6, -21.2, Math.PI / 2, 4.4, 0.45, 42);
+      orbit(-4, 1.6, -21.0, Math.PI / 2, 6.2, 0.5, 44);
     }],
     // 5 — his eyes soften
     [8, 10, (lt, t) => {
@@ -290,7 +290,8 @@ export async function createFilm(renderer) {
     }],
     // 19 — his first smile; crane up over the village
     [40, 44, (lt, t) => {
-      const th = head(H2[0], H2[1], -0.3, 5.1); put(hero, H2[0], H2[1], th); hero.setGlow(0.3); hero.setSmile(lt > 0.5); arrowBack.visible = true; hero.userData.bones.leftArm.rotation.x = 0.9; flowerToHeroHand();
+      const th = head(H2[0], H2[1], -0.3, 5.1); put(hero, H2[0], H2[1], th); hero.setGlow(0.3); hero.setSmile(lt > 0.5);
+      heroLight.intensity = 1.2 * (1 - seg(lt, 1.8, 3)); heroLight.position.set(H2[0] + Math.sin(th) * 1.2, 2.9, H2[1] + Math.cos(th) * 1.2); arrowBack.visible = true; hero.userData.bones.leftArm.rotation.x = 0.9; flowerToHeroHand();
       sin.visible = true; sin.position.set(-0.3, 1, 5.1); sin.rotation.y = head(-0.3, 5.1, H2[0], H2[1]); sinPose(lt); sin.setExpression('happy');
       [[1, [-3.8, 7.3]], [2, [-4.7, 8.4]], [0, [-5.0, 5.6]]].forEach(([i, p]) => put(villagers[i], p[0], p[1], head(p[0], p[1], H2[0], H2[1])));
       const f = [Math.sin(th), Math.cos(th)]; const face = V(H2[0], 2.72, H2[1]);
