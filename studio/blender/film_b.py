@@ -188,8 +188,8 @@ for i in range(14):
 # ------------------------------------------------------------------ lighting & look
 wd = bpy.data.worlds.new('sky'); scene.world = wd; wd.use_nodes = True
 sky = wd.node_tree.nodes.new('ShaderNodeTexSky'); sky.sky_type = 'NISHITA'
-sky.sun_elevation = math.radians(9); sky.sun_rotation = math.radians(250); sky.sun_disc = False; sky.altitude = 200; sky.air_density = 1.4; sky.dust_density = 2.0
-bg = wd.node_tree.nodes['Background']; bg.inputs['Strength'].default_value = 0.35
+sky.sun_elevation = math.radians(9); sky.sun_rotation = math.radians(250); sky.sun_disc = True; sky.sun_intensity = 0.35; sky.altitude = 200; sky.air_density = 1.4; sky.dust_density = 2.0
+bg = wd.node_tree.nodes['Background']; bg.inputs['Strength'].default_value = 0.45
 wd.node_tree.links.new(sky.outputs['Color'], bg.inputs['Color'])
 sunL = bpy.data.lights.new('sun', 'SUN'); sunL.energy = 3.4; sunL.color = (1.0, 0.72, 0.45); sunL.angle = math.radians(3)
 sun = bpy.data.objects.new('sun', sunL); scene.collection.objects.link(sun)
@@ -448,8 +448,8 @@ def S_save(t, lt):
             arrow.rotation_euler = d.to_track_quat('Y', 'Z').to_euler()
     state['glowpos'] = (SAVE[0], SAVE[1] - 0.6, 2.6)
     d = (Vector(SIN_AT) - Vector(PILL_AT)).normalized(); rt = Vector((d.y, -d.x))
-    c = Vector(PILL_AT) - d * 2.3 + rt * 0.75
-    camera((c.x, c.y, 2.45), (SAVE[0], SAVE[1], 2.05), 40, 3.5, shake=0.05 if 0.15 < lt < 0.5 else 0, t=t)
+    c = Vector(PILL_AT) - d * 2.4 + rt * 1.15
+    camera((c.x, c.y, 2.7), (SAVE[0], SAVE[1], 2.05), 40, 3.5, shake=0.05 if 0.15 < lt < 0.5 else 0, t=t)
 
 def S_scare_off(t, lt):
     sx, sy = SIN_HOME[0] - 0.6, SIN_HOME[1]
@@ -471,7 +471,7 @@ def S_scare_off(t, lt):
         if 1.85 < lt:
             tau = lt - 1.85; c.location = Vector((PILL_AT[0] + FL.x * 5.6, PILL_AT[1] + FL.y * 5.6, 1.4)) + v * tau; s = max(0, 1 - tau * 1.5); c.scale = (s, s, s)
     pn = Vector((P.root.location.x, P.root.location.y)) if P.root.location.z > -5 else Vector(PILL_AT) + FL * 5.6
-    tgt = Vector(SAVE).lerp(pn, 0.35 + 0.45 * seg(lt, 0.6, 1.6))
+    tgt = Vector(SAVE).lerp(Vector(PILL_AT), 0.35).lerp(pn, seg(lt, 0.65, 1.0))
     side = Vector((-FL.y, FL.x)); side = side if side.y > 0 else -side
     c = tgt + side * lerp(6.0, 7.5, seg(lt, 0.7, 2.0)) - FL * 1.5
     camera((c.x, c.y, 2.7), (tgt.x, tgt.y, 1.8), 40, 5.6)
